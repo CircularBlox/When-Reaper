@@ -7,7 +7,9 @@ Bonuses are for example, multipliers, and the rest are secret until you play the
 
 This game will diss you as well for your reaps, so thats a skill issue.
 
-This is a solo project worked on for the 8 days, around 14 hours in devtime at 6/20/25 at 8 PM MT. 
+As of 2/11/2026, this is now revived.
+
+This is a solo project worked on for 8 days, around 14 hours in devtime at 6/20/25 at 8 PM MT. 
 6/20/25 - Added bonuses (multipliers) to Firestore, edited code to make it more readable.
 6/19/25 - Set up automatic redirection based on logins, changed User IDs to Usernames
 6/18/25 - Login system (sign in with google) and storage of users, as well as a registration system and a profanity blocker.
