@@ -74,7 +74,7 @@ export async function redirectFromLogin() {
   let registered = registeredcache.get(user.uid);
 
   if (registered == undefined) {
-    registered = await fetchJSON("users/" + user.uid,token);
+    registered = await fetchJSON("users/" + user.uid, token);
     registeredcache.set(user.uid,registered);
   }
 

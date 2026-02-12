@@ -15,7 +15,7 @@ async function fetchJSON(path, token) {
 }
 
 async function writeJSON(path,data,token){
-  const response = await fetch(link+path, {
+  const response = await fetch(link + path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", async() => {
       const user = result.user;
 
       const idToken = await user.getIdToken();
-      const response = await writeJSON("registeruser",{email,username,password},idToken);
+      const response = await writeJSON("registeruser", {email,username,password}, idToken);
   
       if(response.allowed == "Good!"){
         window.location.replace(link);

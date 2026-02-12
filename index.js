@@ -126,7 +126,7 @@ async function getDivisors() {
   return data.data();
 }
 
-async function addUser(user, id) {
+async function addUser(email, user, id) {
   const existing = await firestore
     .collection("users")
     .where("username","==", user)
@@ -139,6 +139,7 @@ async function addUser(user, id) {
   try {
     await firestore.collection("users").doc(id).set({
       username: user,
+      email: email,
       wins: 0,
       totalbonuses: 0,
       totaltime: 0,
@@ -158,7 +159,7 @@ async function addUser(user, id) {
   }
 }
 
-async function addUserWithPass(user,password,id) {
+async function addUserWithPass(email, user,password,id) {
   const existing = await firestore
     .collection("users")
     .where("username","==", user)
@@ -172,6 +173,7 @@ async function addUserWithPass(user,password,id) {
   try {
     await firestore.collection("users").doc(id).set({
       username: user,
+      email: email,
       wins: 0,
       totalbonuses: 0,
       totaltime: 0,
@@ -984,7 +986,7 @@ app.post("/usercheck", authenticateToken, async (req, res) => {
 app.post("/registeruser", authenticateToken, async(req, res) => {
   const { email: email, username: name, password: password} = req.body;
   const id = req.user.uid;
-  console.log({ email, name, password });
+  console.log({ email, password });
 
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!re.test(email)) {
@@ -1007,7 +1009,7 @@ app.post("/registeruser", authenticateToken, async(req, res) => {
     return res.status(400).json({allowed:"Password can only have letters, numbers, and symbols."});
   }
 
-  const result = await addUserWithPass(name,password,id);
+  const result = await addUserWithPass(email, name, password, id);
   if (!result.success) {
     return res.status(500).json({allowed:"Failed to add user",error: result.message});
   }
