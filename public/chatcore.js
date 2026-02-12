@@ -70,7 +70,7 @@ async function loadMessages(limit,user) {
 
 async function sendMessage(user) {
     if (!cansend) {
-        alert("Please wait 5 seconds before sending another message.");
+        alert("Please wait 1 second before sending another message.");
         return;
     }
 
@@ -119,7 +119,7 @@ async function sendMessage(user) {
 
             setTimeout(() => {
                 cansend = true;
-            }, 5000);
+            }, 1000);
         }
     } catch (err){
         console.error("Error sending message:", err);
