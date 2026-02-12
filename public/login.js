@@ -4,10 +4,10 @@ import app from './firebase.js';
 
 const link = "https://reaperclone.onrender.com/";
 
-async function fetchJSON(path,token){
+async function fetchJSON(path, token) {
   const idToken = token
-  let res = await fetch(link+path,{
-    headers:{
+  let res = await fetch(link + path, {
+    headers: {
       Authorization: `Bearer ${idToken}`,
     },
   });
@@ -51,8 +51,9 @@ document.addEventListener("DOMContentLoaded", async() => {
     try{
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
+      console.log(user);
       const idToken = await user.getIdToken();
-      const users = await fetchJSON("users/",idToken);
+      const users = await fetchJSON("users/", idToken);
 
       if (!users) {
         document.getElementById("register").style.display = "block";
