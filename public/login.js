@@ -28,10 +28,12 @@ async function writeJSON(path,data,token){
 
 function isValid(username){
   const isValid = /^[a-z0-9]+$/i.test(username);
-  if(!isValid){
+
+  if (!isValid) {
     document.getElementById("error").innerHTML = "Username must be alphanumeric.";
     return false;
   }
+
   return true;
 }
 
@@ -40,7 +42,7 @@ const provider = new GoogleAuthProvider();
 
 document.addEventListener("DOMContentLoaded", async() => {
   const user = await redirectFromLogin();
-  if(user){
+  if (user) {
     document.getElementById("register").style.display = "block";
     document.getElementById("loginmenu").style.display = "none";
   }
@@ -52,13 +54,14 @@ document.addEventListener("DOMContentLoaded", async() => {
       const idToken = await user.getIdToken();
       const users = await fetchJSON("users/",idToken);
 
-      if(!users){
+      if (!users) {
         document.getElementById("register").style.display = "block";
         document.getElementById("loginmenu").style.display = "none";
-      }else{
+      } else {
         window.location.replace(link);
       }
-    }catch(error){
+
+    } catch (error){
       document.getElementById("error").innerHTML = error;
     }
   });
@@ -66,18 +69,20 @@ document.addEventListener("DOMContentLoaded", async() => {
   document.getElementById("senduser").addEventListener("click", async() => {
     const username = document.getElementById("usernamebox").value;
     const valid = isValid(username);
-    if(!valid){
+
+    if (!valid) {
       return;
     }
-    try{
+
+    try {
       const idToken = await auth.currentUser.getIdToken();
-      const result = await writeJSON("usercheck",username,idToken);
-      if(!(result.allowed == "Good!")){
-        document.getElementById("error").innerHTML = result.message;
-      }else{
+      const result = await writeJSON("usercheck", username, idToken);
+      if (result.allowed == "Good!") {
         window.location.replace(link);
+      } else {
+        document.getElementById("error").innerHTML = result.message;
       }
-    }catch(error){
+    } catch (error){
       document.getElementById("error").innerHTML = error;
     }
   });
@@ -87,39 +92,40 @@ document.addEventListener("DOMContentLoaded", async() => {
     const password = document.getElementById("password").value;
     const username = document.getElementById("username").value;
     const validpass = /^[\w!@#$%^&*()\-_=+[\]{};:'",.<>/?\\|`~]+$/.test(password);
-    if(password.length < 8 || password.length > 30){
+
+    if (password.length < 8 || password.length > 30) {
       document.getElementById("error").innerHTML = "Password must be between 8 and 30 characters.";
       return;
-    }else if(!validpass){
+    } else if(!validpass) {
       document.getElementById("error").innerHTML = "Password can only have letters, numbers, and symbols.";
       return;
     }
 
     const valid = isValid(username);
-    if(!valid){
+    if (!valid) {
       document.getElementById("error").innerHTML = "Username must be valid.";
       return;
     }
+
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if(!re.test(email)){
+    if (!re.test(email)) {
       document.getElementById("error").innerHTML = "Email must be valid.";
       return;
     }
 
-    try{
+    try {
       const result = await createUserWithEmailAndPassword(auth,email,password);
       const user = result.user;
 
       const idToken = await user.getIdToken();
-  
       const response = await writeJSON("registeruser",{email,username,password},idToken);
   
-      if(!(response.allowed == "Good!")){
-        document.getElementById("error").innerHTML = response.message;
-      }else{
+      if(response.allowed == "Good!"){
         window.location.replace(link);
+      } else {
+        document.getElementById("error").innerHTML = response.message;
       }
-    }catch(e){
+    } catch (e){
       document.getElementById("error").innerHTML = e.message;
     }
   });
@@ -128,29 +134,14 @@ document.addEventListener("DOMContentLoaded", async() => {
     const email = document.getElementById("emaillogin").value;
     const password = document.getElementById("passwordlogin").value;
 
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if(!re.test(email)){
-      document.getElementById("error").innerHTML = "Email must be valid.";
-      return;
-    }
-
-    const validpass = /^[\w!@#$%^&*()\-_=+[\]{};:'",.<>/?\\|`~]+$/.test(password);
-    if(password.length < 8 || password.length > 30){
-      document.getElementById("error").innerHTML = "Password must be between 8 and 30 characters.";
-      return;
-    }else if(!validpass){
-      document.getElementById("error").innerHTML = "Password can only have letters, numbers, and symbols.";
-      return;
-    }
-
-    try{
-      const result = await signInWithEmailAndPassword(auth,email,password);
-      if(result){
+    try {
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      if (result) {
         window.location.href = "https://reaperclone.onrender.com/";
-      }else{
+      } else {
         document.getElementById("error").innerHTML = "There was an error logging in, maybe your account doesn't exist yet?";
       }
-    }catch(e){
+    } catch (e){
       document.getElementById("error").innerHTML = e.message;
     }
   });

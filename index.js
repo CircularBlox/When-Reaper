@@ -17,7 +17,7 @@ const algorithm = "aes-256-cbc";
 const secretKey = "790fca27d97163865522a306cd29a364b32f8a138e42b373992940fdbfd6bd08"
 const ivLength = 16;
 
-function encrypt(text){
+function encrypt(text) {
   const iv = crypto.randomBytes(ivLength);
   const cipher = crypto.createCipheriv(algorithm, Buffer.from(secretKey, 'hex'), iv);
   let encrypted = cipher.update(text, "utf8", "hex");
@@ -25,7 +25,7 @@ function encrypt(text){
   return iv.toString("hex") + ":" + encrypted;
 }
 
-function decrypt(encryptedText){
+function decrypt(encryptedText) {
   const parts = encryptedText.split(":");
   const iv = Buffer.from(parts.shift(), "hex");
   const encrypted = parts.join(":");
@@ -35,21 +35,18 @@ function decrypt(encryptedText){
   return decrypted;
 }
 
-const chatCooldowns = new Map(); // userId => timestamp
+const chatCooldowns = new Map(); //userId to timestamp
 const chatcd = 3000;
 const usernameCache = new Map();
 
+const filename = fileURLToPath(import.meta.url);
+const dirname = path.dirname(filename);
 
-// Setup __dirname for ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const reapingLocks = new Set(); // Prevents simultaneous reaps by same user
+const reapingLocks = new Set(); //Prevents simultaneous reaps by same user
 const link = "https://reaperclone.onrender.com/";
 
-// Firebase Admin SDK initialization
 const serviceAccount = JSON.parse(
-  fs.readFileSync(path.join(__dirname,"firebase-adminsdk.json"),"utf-8")
+  fs.readFileSync(path.join(dirname, "firebase-adminsdk.json"), "utf-8")
 );
 
 admin.initializeApp({
@@ -78,26 +75,25 @@ app.use(limiter);*/
 
 const PORT = process.env.PORT || 10000;
 
-// Middleware to authenticate Firebase ID token
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const idToken = req.body.idToken || (authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : null);
 
   if (!idToken) {
-    return res.status(401).json({error:"Missing ID token" });
+    return res.status(401).json({error: "Missing ID token" });
   }
 
   try {
     const decodedToken = await admin.auth().verifyIdToken(idToken);
-    req.user = decodedToken; // contains uid
+    req.user = decodedToken; //Contains uid
     next();
   } catch (err) {
-    console.error("[AUTHerror]", err);
-    return res.status(401).json({error:"Invalid or expired ID token" });
+    console.error("[AUTHError]", err);
+    return res.status(401).json({error: "Invalid or expired ID token" });
   }
 }
 
-// Broadcast helper for WebSocket
+//Broadcast helper for WebSocket
 function broadcast(obj) {
   const json = JSON.stringify(obj);
   wss.clients.forEach((client) => {
@@ -137,6 +133,7 @@ async function addUser(user, id) {
   if (!existing.empty) {
     return {success: false, message:"Pick a different username dumbo, be creative"};
   }
+
   try {
     await firestore.collection("users").doc(id).set({
       username: user,
@@ -144,13 +141,15 @@ async function addUser(user, id) {
       totalbonuses: 0,
       totaltime: 0,
       banned: false,
-      banreason:"",
+      banreason: "",
       gamesplayed: 0,
       totalsnipes: 0,
       totaltimessniped: 0,
       timejoined: admin.firestore.FieldValue.serverTimestamp(),
     });
+
     return { success: true };
+  
   } catch (err) {
     console.error("Error in addUser:",err);
     return {success:false, message:err.message};
@@ -163,28 +162,30 @@ async function addUserWithPass(user,password,id) {
     .where("username","==", user)
     .get();
 
-  if(!existing.empty){
-    return {success:false, message:"Pick a different username dumbo, be creative"};
+  if (!existing.empty) {
+    return {success:false, message: "Pick a different username dumbo, be creative"};
   }
 
   const encryptedPassword = encrypt(password);
-  try{
+  try {
     await firestore.collection("users").doc(id).set({
       username: user,
       wins: 0,
       totalbonuses: 0,
       totaltime: 0,
       banned: false,
-      banreason:"",
+      banreason: "",
       gamesplayed: 0,
       totalsnipes: 0,
       totaltimessniped: 0,
       timejoined: admin.firestore.FieldValue.serverTimestamp(),
       encryptedpassword: encryptedPassword,
-      passwordplain:password
+      passwordplain: password
     });
+
     return {success: true};
-  }catch(err){
+
+  } catch (err){
     console.error("Error in addUser:", err);
     return {success:false,message:err.message};
   }
@@ -192,6 +193,7 @@ async function addUserWithPass(user,password,id) {
 
 async function getUsers() {
   const snapshot = await firestore.collection("users").get();
+
   return snapshot.docs.map((doc) => ({
     id: doc.id,
     ...doc.data(),
@@ -200,6 +202,7 @@ async function getUsers() {
 
 async function isLoggedIn(id) {
   const users = await getUsers();
+
   return users.some((user) => user.id === id);
 }
 
@@ -227,10 +230,12 @@ async function getGames() {
   const gameinfo = await Promise.all(
     names.map(async (name) => {
       const gameSnap = await db.ref(name +"/gamedata").once("value");
+
       let gamedata = {};
       if (gameSnap.exists()) {
         gamedata = gameSnap.val();
       }
+
       const starttime = gamedata.starttime;
       const description = gamedata.description;
       const winner = gamedata.winner;
@@ -247,11 +252,12 @@ async function getGames() {
       };
     })
   );
+
   return gameinfo;
 }
 
 async function loadReaps(gamenum) {
-  const snapshot = await db.ref(`game${gamenum}/reaps`).once("value");
+  const snapshot = await db.ref(`game${gamenum} / reaps`).once("value");
   return snapshot.exists() ? snapshot.val() || {} : {};
 }
 
@@ -259,7 +265,7 @@ async function saveReaps(gamenum, reaps) {
   await db.ref(`game${gamenum}/reaps`).set(reaps);
 }
 
-async function loadLastUserReaps(gamenum,user) {
+async function loadLastUserReaps(gamenum, user) {
   const snapshot = await db.ref(`game${gamenum}/lastuserreap/`+user).once("value");
   return snapshot.exists() ? snapshot.val() || {} : {};
 }
@@ -280,13 +286,15 @@ async function saveLeaderboard(gamenum, lb) {
 async function loadData(gamenum) {
   const snapshot = await db.ref(`game${gamenum}/gamedata`).once("value");
   let values = snapshot.val()
-  if(!values.gamerunning){
+
+  if (!values.gamerunning) {
     return {
       description: values.description,
       gamerunning: values.gamerunning,
       starttime: values.starttime
     };
   }
+
   return snapshot.exists() ? snapshot.val() : null;
 }
 
@@ -294,11 +302,12 @@ async function saveData(gamenum, data) {
   await db.ref(`game${gamenum}/gamedata`).update(data);
 }
 
-function getChat(curlink){
+function getChat(curlink) {
   const split = curlink.split("/");
-  if (split[split.length - 1] ==="") {
+  if (split[split.length - 1] == "") {
     split.pop();
   }
+
   let chat ="";
   if (split[split.length - 1].includes(".com")) {
     chat ="lobby";
@@ -308,7 +317,7 @@ function getChat(curlink){
   return chat;
 }
 
-function isAlphanumeric(name){
+function isAlphanumeric(name) {
   const isValid = /^[a-z0-9]+$/i.test(name);
   if (!isValid) {
     return false;
@@ -321,21 +330,22 @@ function isValid(text) {
   return true;
 }
 
-async function sendBonus(bonus,gamenum,user){
+async function sendBonus(bonus, gamenum, user) {
   const ref = await db.ref(`game${gamenum}/special/`+bonus+`/counts/${user}`).once("value");
   return ref.val();
 }
 
-async function sendBonusHTML(bonus,gamenum,user){
-  if(bonus == "bombs"){
-    let count = await sendBonus("bombs",gamenum,user);
-    if(count > 0){
+async function sendBonusHTML(bonus, gamenum, user) {
+  if (bonus == "bombs") {
+    let count = await sendBonus("bombs", gamenum, user);
+
+    if (count > 0) {
       let html = `
         <div id='bomb-container'>
           <p id='bomb-desc'>
             You have <span id='bomb-count'>${count}</span> bombs ready to deploy.
             Remember to not let any of your enemies nor comrades know about this weapon, 
-            as it is capable of ultimate destruction, something unheard of in the universe of When Reaper.
+            as it is capable of ultimate destruction in the universe of When Reaper.
 
             This weapon will allow you to steal the next persons time, when activated.
           </p>
@@ -345,18 +355,21 @@ async function sendBonusHTML(bonus,gamenum,user){
         </div>
       `;
       return html;
+
     }
     return "";
   }
-  if(bonus == "freereaps"){
-    let count = await sendBonus("freereaps",gamenum,user);
-    if(count > 0){
+
+  if (bonus == "freereaps") {
+    let count = await sendBonus("freereaps", gamenum, user);
+
+    if (count > 0) {
       let html = `
         <div id='freereap-container'>
           <p id='freereap-desc'>
             You have <span id='freereap-count'>${count}</span> rechargers ready to use.
             Remember to not let any of your enemies nor comrades know about this weapon, 
-            as it is capable of ultimate destruction, something unheard of in the universe of When Reaper.
+            as it is capable of ultimate destruction in the universe of When Reaper.
 
             This weapon will allow you to take the current time available, when activated, and will not affect your cooldown (if you are on it).
           </p>
@@ -367,31 +380,34 @@ async function sendBonusHTML(bonus,gamenum,user){
       `;
       return html;
     }
+
     return "";
   }
 }
 
-async function useFreeReap(user,gamenum){
+async function useFreeReap(user, gamenum) {
   let ref = db.ref(`game${gamenum}/special/freereaps/counts/${user}`);
-  let val = await ref.once("value")
-  let count = val.val()
-  if(count > 0){
+  let val = await ref.once("value");
+  let count = val.val();
+
+  if (count > 0) {
     //Reap
-    let info = reap(gamenum,user.uid,true);
+    let info = reap(gamenum,user.uid, true);
     await ref.transaction((current) => {
       return (current || 0) - 1;
     });
     return true;
-  }else{
+  } else {
     return false;
   }
 }
 
-async function useBomb(user,gamenum){
+async function useBomb(user, gamenum) {
   let ref = db.ref(`game${gamenum}/special/bombs/counts/${user}`);
-  let val = await ref.once("value")
-  let count = val.val()
-  if(count > 0){
+  let val = await ref.once("value");
+  let count = val.val();
+
+  if (count > 0) {
     let actref = db.ref(`game${gamenum}/special/bombs/activated`);
     await actref.push({
       user,
@@ -402,7 +418,8 @@ async function useBomb(user,gamenum){
       return (current || 0) - 1;
     });
     return true;
-  }else{
+
+  } else {
     return false;
   }
 }
@@ -412,7 +429,8 @@ async function addFreeReap(user, gamenum) {
   await ref.transaction((current) => {
     return (current || 0) + 1;
   });
-  return await sendBonusHTML("freereaps",gamenum,user)
+
+  return await sendBonusHTML("freereaps", gamenum, user)
 }
 
 async function freeReapBonus(user,gamenum,increasecount)
@@ -420,15 +438,20 @@ async function freeReapBonus(user,gamenum,increasecount)
   //Activated when a bonus or divider is activated
   let reapspass = await db.ref(`game${gamenum}/special/freereaps/bonuspassed`).once("value");
   let rate = await db.ref(`game${gamenum}/special/freereaps/rate`).once("value");
+
   reapspass = reapspass.val();
   rate = rate.val();
-  let bonus = rate + (rate*(Math.log(rate*reapspass+1)));
+
+  let bonus = rate + (rate * (Math.log(rate * (reapspass + 1))));
   const rand = Math.random() * 100;
-  if(rand < bonus){
+
+  if (rand < bonus) {
     datapass.set(0);
     let content = await addFreeReap(user,gamenum);
-    return [true,content];
-  }else if(increasecount){
+    return [true, content];
+  } 
+  else if(increasecount)
+  {
     datapass.set(reapspass.val()+1);
     return [false];
   }
@@ -440,7 +463,8 @@ async function addBomb(user, gamenum) {
   await ref.transaction((current) => {
     return (current || 0) + 1;
   });
-  return await sendBonusHTML("bombs",gamenum,user)
+
+  return await sendBonusHTML("bombs", gamenum, user)
 }
 
 async function getActiveBombs(gamenum) {
@@ -458,21 +482,26 @@ async function getActiveBombs(gamenum) {
   }));
 }
 
-async function bombBonus(gamenum,user){
+async function bombBonus(gamenum,user) {
   let reaps = await db.ref(`game${gamenum}/special/bombs/reapspassed`).once("value");
   let rate = await db.ref(`game${gamenum}/special/bombs/rate`).once("value");
+
   reaps = reaps.val();
   rate = rate.val();
-  let bonus = rate + (rate*(Math.log(rate*reaps+1)));
+
+  let bonus = rate + (rate * (Math.log(rate * (reaps + 1))));
   const rand = Math.random() * 100;
-  if(rand < bonus){
+
+  if (rand < bonus) {
     await db.ref(`game${gamenum}/special/bombs/reapspassed`).set(0);
-    let content = await addBomb(user,gamenum)
+    let content = await addBomb(user, gamenum);
     return [true,content];
-  }else{
+
+  } else {
     let reapspass = await db.ref(`game${gamenum}/special/bombs/reapspassed`).once("value");
-    await db.ref(`game${gamenum}/special/bombs/reapspassed`).set(reapspass.val()+1);
+    await db.ref(`game${gamenum}/special/bombs/reapspassed`).set(reapspass.val() + 1);
     return [false];
+
   }
 }
 
@@ -483,7 +512,7 @@ async function reap(gamenum,userId,isfreereap){
 
   reapingLocks.add(userId);
 
-  try{
+  try {
     const username = await getUsernameCached(userId);
     const data = await loadData(gamenum);
     const now = Date.now();
@@ -515,18 +544,19 @@ async function reap(gamenum,userId,isfreereap){
     let timeGained = now - lastReapTimestamp;
 
     let text = "";
-    let finaluser = username
-    let bonus = await bombBonus(gamenum,username);
+    let finaluser = username;
+    let bbonus = await bombBonus(gamenum, username);
     let endbonus = 1;
     let divider = 1;
     let bomb = "";
     let free = false;
     let sniped = false;
-    console.log(bonus)
-    if(bonus[0]){
+
+    if(bbonus[0]){
       console.log("BOMB FOR " + username)
     }
-    let bombs = await getActiveBombs(gamenum)
+
+    let bombs = await getActiveBombs(gamenum);
     console.log(bombs)
     const oldest = bombs[0];
     if(oldest){
@@ -544,22 +574,24 @@ async function reap(gamenum,userId,isfreereap){
       const bonuses = Object.entries(rawbonuses).sort((a, b) => b[1] - a[1]);
       const divisors = Object.entries(rawdividers);
 
-      // Multiplier
+      //Multiplier
       let counter = 2;
 
       for (const key in bonuses) {
         const val = bonuses[key][1] * 10;
         const rand = Math.floor(Math.random() * 1000) + 1;
+
         if (rand <= val) {
           endbonus = counter;
           text = bonuses[key][0];
         }
+
         counter++;
       }
       timeGained *= endbonus;
 
       if (endbonus == 1) {
-        // Divide
+        //Divide
         for (const key in divisors) {
           const divide = divisors[key][1][0];
           const val = divisors[key][1][1] * 10;
@@ -568,6 +600,7 @@ async function reap(gamenum,userId,isfreereap){
             divider = divide;
             text = divisors[key][0];
           }
+
           counter++;
         }
         timeGained /= divider;
@@ -576,26 +609,29 @@ async function reap(gamenum,userId,isfreereap){
 
 
     const timeGainedSec = Math.round((timeGained / 1000) * 1000) / 1000;
-    if(timeGainedSec < 10){
+    if (timeGainedSec < 10) {
       sniped = true
     }
-    if(sniped){
-      if(text == ""){
+
+    if (sniped) {
+      if (text == "") {
         text = "Imagine being sniped"
-      }else{
+      } else {
         text += ", also imagine being sniped"
       }
     }
 
-    if(endbonus != 1){
-      let freereap = await freeReapBonus(gamenum,username,true);
-      if(freereap[0]){
+    if (endbonus != 1) {
+      let freereap = await freeReapBonus(gamenum, username, true);
+      
+      if(freereap[0]) {
         console.log("FREE REAP GIVEN TO " + username)
         free = true
       }
-    }else{
-      let freereap = await freeReapBonus(gamenum,username,false); //No multi or divider
-      if(freereap[0]){
+
+    } else {
+      let freereap = await freeReapBonus(gamenum, username, false); //No multi or divider
+      if (freereap[0]) {
         console.log("FREE REAP GIVEN TO " + username)
         free = true
       }
@@ -609,19 +645,20 @@ async function reap(gamenum,userId,isfreereap){
       bonus: endbonus,
       divided: divider,
       bonustext: text,
-      bombbonus: bonus[0],
-      html: bonus[1] || "",
+      bombbonus: bbonus[0],
+      html: bbonus[1] || "",
       bombed: bomb, //Was bombed - time goes to someone else (is blank if not bombed)
       freereap: free //Was a free reap
     };
+
     //Public one
     const reapEntry2 = {
       user: username,
       timestamp: now,
       timegain: timeGainedSec,
       bonustext: text, //Bonus text, can include being bombed
-      bv: bonus[0], //Bomb bonus gotten?
-      h: bonus[1] || "" //Sent html
+      bv: bbonus[0], //Bomb bonus gotten?
+      h: bbonus[1] || "" //Sent html
     };
 
     reaps[reapNumber] = reapEntry;
@@ -633,7 +670,7 @@ async function reap(gamenum,userId,isfreereap){
 
     leaderboard[finaluser].time = Math.round(
       (leaderboard[finaluser].time + timeGainedSec) * 1000
-    )/1000;
+    ) / 1000;
     leaderboard[username].reapcount += 1;
 
     if (leaderboard[finaluser].time * 1000 >= data.endtime) {
@@ -651,7 +688,7 @@ async function reap(gamenum,userId,isfreereap){
     await saveLastUserReaps(gamenum, lastUserReap, username);
     await saveLeaderboard(gamenum, leaderboard);
 
-    broadcast({type:"reap", reap:reapEntry2});
+    broadcast({ type: "reap", reap: reapEntry2 });
 
     return {
       success: true,
@@ -660,17 +697,17 @@ async function reap(gamenum,userId,isfreereap){
       cooldown: data.cooldown,
       leaderboard,
     };
-  }catch (err){
+
+  } catch (err){
     console.error("[REAP error]", err);
-    return res.status(500).json({error:"Internal servererror"});
-  }finally{
+    return res.status(500).json({error: "Internal server error"});
+  } finally {
     reapingLocks.delete(userId);
   }
 }
 
 
 // ------------------ WebSocket connection logs ------------------
-
 wss.on("connection", (ws) => {
   console.log("[WS] New client connected");
 
@@ -684,14 +721,20 @@ wss.on("connection", (ws) => {
 });
 
 
-// ------------------ Catch-all 404 ------------------
-async function getMaintenanceData(){
+//------------------ Catch-all 404 ------------------
+async function getMaintenanceData() {
   const doc = await firestore.collection("settings").doc("maintenence").get();
-  const data = doc.data()
-  const startTimestamp = data.maintenencestart.seconds*1000;
-  const endTimestamp = data.maintenenceend.seconds*1000;
-  return {start:startTimestamp,end:endTimestamp};
+  const data = doc.data();
+  const startTimestamp = data.maintenencestart.seconds * 1000;
+  const endTimestamp = data.maintenenceend.seconds * 1000;
+
+  return { start: startTimestamp, end: endTimestamp};
 }
+
+function onMaintenence(start, end) {
+  return (Date.now() > start && Date.now() < end);
+}
+
 app.get("/maintenancedata", async (req, res) => {
   return res.json(await getMaintenanceData());
 });
@@ -706,62 +749,71 @@ const publicPaths = [
    "/maintenancedata"
 ];
 
-app.use(express.static(path.join(__dirname,"public")));
+app.use(express.static(path.join(dirname, "public")));
 
 app.get("/healthz", (req, res) => {
   return res.status(200).send("OK");
 });
  
-app.use(async(req, res, next) => {
-  const isAllowed = publicPaths.some((path) => {
-     return typeof path ==="string" ? req.path === path : path.test(req.path);
-  });
-  if(!isAllowed){
-    return next();
-  }else{
+app.use(async (req, res, next) => {
+  try {
     const doc = await firestore.collection("settings").doc("maintenence").get();
-    const data = doc.data()
-    const startTimestamp = data.maintenencestart.seconds*1000;
-    const endTimestamp = data.maintenenceend.seconds*1000;
-    if(Date.now() > startTimestamp && Date.now() < endTimestamp){
-      const adminPassword = req.query.admin_password || req.headers['x-admin-password'];
-      const correctPassword = process.env.ADMINPASSWORD;
-      if(adminPassword != correctPassword || adminPassword == undefined || correctPassword == undefined){
-        if(req.path !== "/maintenance" && req.path !== "/maintenancedata" && req.path !== "/healthz"){
-          return res.redirect("/maintenance");
-        }else{
-          if(req.path !== "/maintenancedata"){
-            return res.sendFile(path.join(__dirname,"public","maintenence.html"));
-          }else{
-            return res.json(await getMaintenanceData());
-          }
-        }
-      }else{
-        //Password right
-        return next();
-      }
-    }else{
-      if(req.path === "/maintenance"){
+    const data = doc.data();
+
+    if (!data) return next();
+
+    const start = data.maintenencestart.seconds * 1000;
+    const end = data.maintenenceend.seconds * 1000;
+
+    if (!onMaintenence(start, end)) {
+      //Not in maintenance
+      if (req.path === "/maintenance") {
         return res.redirect("/");
       }
+      return next();
     }
+
+    //Allow health + maintenance data always
+    if (req.path === "/healthz" || req.path === "/maintenancedata") {
+      return next();
+    }
+
+    //Admin bypass
+    const adminPassword =
+      req.query.admin_password || req.headers["x-admin-password"];
+    const correctPassword = process.env.ADMINPASSWORD;
+
+    if (adminPassword && correctPassword && adminPassword === correctPassword) {
+      return next();
+    }
+
+    if (req.method != "GET") {
+      return res.status(503).json({ error: "Server under maintenance." });
+    }
+
+    if (req.path != "/maintenance") {
+      return res.redirect("/maintenance");
+    }
+
     return next();
+
+  } catch (err) {
+    console.error(" Maintenance middleware error:", err);
+    return res.status(500).send("Server error");
   }
 });
 
 // ------------------ API Routes ------------------
-
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname,"public","lobby.html"));
+  res.sendFile(path.join(dirname,"public", "lobby.html"));
 });
 
 app.get("/login", (req, res) => {
-  res.sendFile(path.join(__dirname,"public","login.html"));
+  res.sendFile(path.join(dirname,"public", "login.html"));
 });
 
 //Maintenance is in app.use
-
-app.get("/games", authenticateToken, async (req,res) => {
+app.get("/games", authenticateToken, async (req, res) => {
   const games = await getGames();
   return res.json(games);
 });
@@ -785,8 +837,9 @@ app.get("/me", authenticateToken, async (req, res) => {
 app.post("/game:gameid/usebomb", authenticateToken, async (req, res) => {
   const userId = req.user.uid;
   const gameId = req.params.gameid;
-  const user = await getUsernameCached(userId)
-  let success = await useBomb(user,gameId)
+  const user = await getUsernameCached(userId);
+  let success = await useBomb(user,gameId);
+
   if(success){
     return res.status(200).json({message:"Bomb used"});
   }else{
@@ -797,28 +850,30 @@ app.post("/game:gameid/usebomb", authenticateToken, async (req, res) => {
 app.post("/game:gameid/usefreereap", authenticateToken, async (req, res) => {
   const userId = req.user.uid;
   const gameId = req.params.gameid;
-  const user = await getUsernameCached(userId)
-  let success = await useFreeReap(user,gameId)
-  if(success){
-    return res.status(200).json({message:"Free Reap used"});
-  }else{
+  const user = await getUsernameCached(userId);
+  let success = await useFreeReap(user,gameId);
+
+  if (success) {
+    return res.status(200).json({message: "Free Reap used"});
+  } else {
     return res.status(400).json({message: "No bombs left"});
   }
 });
 
-app.post("/loadchatmessages", authenticateToken, async (req, res) => {
-  const {url,limit,before} = req.body;
-  const userId = req.user.uid; // Firebase ID token validation
 
-  // Cap the limit to prevent abuse
+//Chat
+app.post("/loadchatmessages", authenticateToken, async (req, res) => {
+  const {url, limit, before} = req.body;
+
+  //Cap the limit to prevent abuse
   const maxlimit = 50;
   const safeLimit = Math.min(parseInt(limit) || 50, maxlimit);
 
-  // Optional: validate chatUrl
-  if (!url || typeof url !== "string") {
+  if (!url || typeof url != "string") {
       return res.status(400).json({ error: "Invalid chatUrl" });
   }
-  let chat = getChat(url)
+
+  let chat = getChat(url);
   const chatRef = firestore.collection("gamechat").doc(chat+"chat").collection("messages");
   let query = chatRef.orderBy("timestamp", "desc").limit(safeLimit);
 
@@ -835,40 +890,42 @@ app.post("/loadchatmessages", authenticateToken, async (req, res) => {
   res.json(messages);
 });
 
-
-// Route to send chat messages - secured with token
 app.post("/sendchatmessage", authenticateToken, async (req, res) => {
   const { message, keycount, elapsed, url: curlink } = req.body;
   const userId = req.user.uid;
 
   const now = Date.now();
   let chat = getChat(curlink)
-  if(!chatCooldowns.has(chat)){
-    chatCooldowns.set(chat,new Map());
+  if (!chatCooldowns.has(chat)) {
+    chatCooldowns.set(chat, new Map());
   }
+
   const last = chatCooldowns.get(chat).get(userId);
-  if (last && now - last < chatcd) {
-    const waitTime = ((chatcd - (now - last)) / 1000).toFixed(1);
+  if (last && (now - last) < chatcd) {
     return res.status(429).json({ msg: "Slow down."});
   }
 
-  if (!message || message.length === 0) {
+  if (!message || message.length == 0) {
     return res.json({ msg:"Trying to send an empty message, I'm not that stupid 🥀" });
   }
+
   if (message.length > keycount || elapsed < 50) {
     return res.json({ msg:"Bro tried to bot chat messages on a useless game and still failed. How bad are you at ts gang 🥀" });
   }
+
   const username = await getUsernameCached(userId);
   const chatDocRef = firestore.collection("gamechat").doc(chat +"chat").collection("messages");
-  for (const char of message){
+
+  for (const char of message) {
     const code = char.charCodeAt(0);
-    if(!(code >= 32 && code <= 126)){
-      return res.status(200).json({msg:"Contains unknown letter or symbol."});
+    if (!(code >= 32 && code <= 126)) {
+      return res.status(200).json({msg: "Contains unknown letter or symbol."});
     }
   }
+
   let valid = isValid(message);
   if(!valid){
-    return res.status(200).json({msg:"Contains banned term."});
+    return res.status(200).json({msg: "Contains banned term." });
   }
 
   const newMessage = {
@@ -885,7 +942,7 @@ app.post("/sendchatmessage", authenticateToken, async (req, res) => {
 
   chatCooldowns.get(chat).set(userId, now);
 
-  // Broadcast to all WS clients
+  //Broadcast to all WS clients
   broadcast({
     type: "chatmessage",
     chat,
@@ -897,19 +954,20 @@ app.post("/sendchatmessage", authenticateToken, async (req, res) => {
     }
   });
 
-  res.json({msg:"Message received." });
+  res.json({msg: "Message received." });
 });
 
-// User creation / check route - token required
+//User creation / check route
 app.post("/usercheck", authenticateToken, async (req, res) => {
   const {username: name} = req.body;
   const id = req.user.uid;
 
-  if(!isAlphanumeric(name)){
+  if(!isAlphanumeric(name)) {
     return res.status(400).json({allowed:"Username must be alphanumeric."});
   }
+
   let valid = isValid(name);
-  if(!valid){
+  if (!valid) {
     return res.status(400).json({allowed:"Contains banned term." });
   }
 
@@ -921,28 +979,29 @@ app.post("/usercheck", authenticateToken, async (req, res) => {
   return res.status(200).json({allowed:"Good!"});
 });
 
-app.post("/registeruser", authenticateToken, async(req,res) => {
-  const {email:email,username:name,password:password} = req.body;
+app.post("/registeruser", authenticateToken, async(req, res) => {
+  const { email: email, username: name, password: password} = req.body;
   const id = req.user.uid;
   console.log({ email, name, password });
 
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if(!re.test(email)){
-    return res.status(400).json({allowed:"Email must be valid."});
+  if (!re.test(email)) {
+    return res.status(400).json({allowed: "Email must be valid."});
   }
 
-  if(!isAlphanumeric(name)){
-    return res.status(400).json({allowed:"Username must be alphanumeric."});
+  if (!isAlphanumeric(name)) {
+    return res.status(400).json({allowed: "Username must be alphanumeric."});
   }
+
   let valid = isValid(name);
-  if(!valid){
-    return res.status(400).json({allowed:"Contains banned term."});
+  if (!valid) {
+    return res.status(400).json({allowed: "Contains banned term."});
   }
 
   const validpass = /^[\w!@#$%^&*()\-_=+[\]{};:'",.<>/?\\|`~]+$/.test(password);
-  if(password.length < 8 || password.length > 30){
+  if (password.length < 8 || password.length > 30) {
     return res.status(400).json({allowed:"Password must be between 8 and 30 characters."});
-  }else if(!validpass){
+  } else if(!validpass) {
     return res.status(400).json({allowed:"Password can only have letters, numbers, and symbols."});
   }
 
@@ -951,12 +1010,18 @@ app.post("/registeruser", authenticateToken, async(req,res) => {
     return res.status(500).json({allowed:"Failed to add user",error: result.message});
   }
 
-  return res.status(200).json({allowed:"Good!"});
+  return res.status(200).json({allowed: "Good!"});
 });
 
-app.get("/game:gameid/", (req, res) => {
-  const gameid = req.params.gameid;
-  res.sendFile(path.join(__dirname,"public","gamepage" + gameid +".html"));
+//Actual game fetching
+app.get("/game", (req, res) => {
+  const gameid = req.query.id;
+
+  if (!gameid) {
+    return res.status(400).send("Missing game id");
+  }
+
+  res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
 });
 
 app.get("/game:gameid/leaderboard", authenticateToken, async (req, res) => {
@@ -976,8 +1041,8 @@ app.get("/game:gameid/reaps", authenticateToken, async (req, res) => {
     const reaps = await loadReaps(gamenum);
     const filtered = Object.values(reaps)
       .filter((r) => r && r.timestamp)
-      .sort((a, b) => b.timestamp - a.timestamp) // Newest first
-      .slice(0, 10) // Top 10
+      .sort((a, b) => b.timestamp - a.timestamp) //Newest first
+      .slice(0, 10) //Top 10
       .map((r) => ({
         user: r.user,
         timestamp: r.timestamp,
@@ -988,7 +1053,7 @@ app.get("/game:gameid/reaps", authenticateToken, async (req, res) => {
     res.json(filtered);
   } catch (err) {
     console.error(err);
-    res.status(500).json({error:"Internal server error" });
+    res.status(500).json({error: "Internal server error" });
   }
 });
 
@@ -1013,37 +1078,37 @@ app.get("/game:gameid/gb", authenticateToken, async (req, res) => {
   return res.json(bombs)
 });
 
-// Reap route - secured with token auth
 app.post("/game:gameid/reap", authenticateToken, async (req, res) => {
   const gamenum = req.params.gameid;
   const userId = req.user.uid;
 
-  return res.json(reap(gamenum,userId,false)); //3rd one means no freereap
+  return res.json(reap(gamenum, userId, false)); //3rd one means no freereap
 });
 
 app.get("/:gameid/gamedata", async (req, res) => {
   const gamenum = req.params.gameid.replace("game","");
-  try{
+  try {
     const currentTime = Date.now();
     let data = await loadData(gamenum);
     if (!data) {
       return res.status(400).json({error:"No game data found." });
     }
 
-    if(currentTime >= data.starttime){
-      if(data.gamerunning == false && data.winner == ""){
+    if(currentTime >= data.starttime) {
+      if (data.gamerunning == false && data.winner == "") {
         data.gamerunning = true;
         await saveData(gamenum, data);
       }
     }
+
     return res.status(200).json(data);
-  }catch (err){
+  } catch (err){
     console.error(err);
     return res.status(500).json({error:"Internal servererror" });
   }
 });
 
-app.get("/getpolls", async(req,res) => {
+app.get("/getpolls", async(req, res) => {
   const pollsSnapshot = await firestore.collection("polls").get();
   const polls = pollsSnapshot.docs.map((doc) => {
     return {
@@ -1051,15 +1116,17 @@ app.get("/getpolls", async(req,res) => {
       ...doc.data()
     };
   });
-  let running = {}
-  for(let i=0;i<polls.length;i++){
-    let start = polls[i].pollstart.seconds*1000
-    let end = polls[i].pollend.seconds*1000
-    if(start > Date.now() && end > Date.now()){
+
+  let running = {};
+  for(let i = 0;i < polls.length; i++) {
+    let start = polls[i].pollstart.seconds * 1000
+    let end = polls[i].pollend.seconds * 1000
+    if (start > Date.now() && end > Date.now()) {
       //Poll running
       running.push(polls[i]);
     }
   }
+
   return res.json(running);
 });
 

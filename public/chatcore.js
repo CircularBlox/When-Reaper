@@ -5,12 +5,14 @@ let cansend = true
 function getChat(){
     let curlink = window.location.href;
     const split = curlink.split("/");
-    if (split[split.length - 1] ==="") {
+
+    if (split[split.length - 1] == "") {
       split.pop();
     }
-    let chat ="";
+
+    let chat = "";
     if (split[split.length - 1].includes(".com")) {
-      chat ="lobby";
+      chat = "lobby";
     } else {
       chat = split[split.length - 1];
     }
@@ -24,8 +26,11 @@ let typing = false;
 let start = null;
 let keycount = 0;
 
-async function loadMessages(limit,user){
-    if (loading || allLoaded) return [];
+async function loadMessages(limit,user) {
+    if (loading || allLoaded) {
+        return [];
+    }
+
     loading = true;
     const idToken = await user.getIdToken();
     const data = {
@@ -33,52 +38,59 @@ async function loadMessages(limit,user){
         limit: limit,
         before: lastTimestamp
     };
+
     const res = await fetch(link + "loadchatmessages", {
         method: "POST",
         headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${idToken}`,
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify(data),
     });
+
     let messages = await res.json();
     if (messages.length == 0) {
         allLoaded = true;
         loading = false;
         return [];
     }
+
     const firstmsg = messages[0];
     const firstTimestampRaw = firstmsg.timestamp;
-    if(firstTimestampRaw.toDate){
+    if (firstTimestampRaw.toDate) {
         lastTimestamp = firstTimestampRaw.toDate().toISOString();
-    }else if(firstTimestampRaw._seconds){
-        lastTimestamp = new Date(firstTimestampRaw._seconds*1000 + firstTimestampRaw._nanoseconds/1e6).toISOString();
-    }else{
+    } else if (firstTimestampRaw._seconds) {
+        lastTimestamp = new Date(firstTimestampRaw._seconds * 1000 + firstTimestampRaw._nanoseconds / 1e6).toISOString();
+    } else {
         lastTimestamp = firstTimestampRaw;
     }
     loading = false;
     return messages;
 }
 
-async function sendMessage(user){
-    if(!cansend){
+async function sendMessage(user) {
+    if (!cansend) {
         alert("Please wait 5 seconds before sending another message.");
         return;
     }
+
     const message = document.getElementById("chatmsgcontent").value.trim();
     const elapsed = Date.now() - start;
-    if(message.length == 0){
+    if (message.length == 0) {
         alert("Please type something.")
         return
     }
-    if(message.length > keycount || elapsed < 50){
-        alert("Stop botting.");
+
+    if (message.length > keycount || elapsed < 50) {
+        alert("Stop botting or spamming please.");
         return;
     }
+
     try {
         if (!user) {
             return;
         }
+
         cansend = false;
         const idToken = await user.getIdToken();
         const data = {
@@ -87,40 +99,45 @@ async function sendMessage(user){
             elapsed,
             url: window.location.href,
         };
+
         const res = await fetch(link + "sendchatmessage", {
             method: "POST",
             headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${idToken}`,
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${idToken}`,
             },
             body: JSON.stringify(data),
         });
+
         const result = await res.json();
-        if(!res.ok){
+        if (!res.ok) {
             alert(result.error || "Failed to send message.");
-        }else{
+        } else {
             document.getElementById("chatmsgcontent").value = "";
             typing = false;
             keycount = 0;
+
             setTimeout(() => {
                 cansend = true;
             }, 5000);
         }
-    }catch(err){
+    } catch (err){
         console.error("Error sending message:", err);
     }
 }
 
-function addMessage(username,message,prepend = false){
+function addMessage(username, message, prepend = false) {
     const msgdiv = document.createElement("div");
-    msgdiv.innerHTML = "<b>"+username+":</b> " + message;
-    if(username == "MathPerson12321"){
-        msgdiv.innerHTML = "<b>👑 "+username+":</b> " + message;
+    msgdiv.innerHTML = "<b>" + username + ":</b> " + message;
+
+    if (username == "CircularBlox") {
+        msgdiv.innerHTML = "<b>👑 " + username + ":</b> " + message;
     }
+
     let chatWindow = document.getElementById("chatwindow");
-    if(prepend){
+    if (prepend) {
         chatWindow.insertBefore(msgdiv, chatWindow.firstChild);
-    }else{
+    } else {
         chatWindow.appendChild(msgdiv);
         chatWindow.scrollTop = chatWindow.scrollHeight;
     }
@@ -131,6 +148,7 @@ document.addEventListener("DOMContentLoaded", async() => {
     if (!user) {
         return;
     }
+
     //Chat
     const chatContainer = document.createElement("div");
     chatContainer.style.width = "300px";
@@ -201,27 +219,32 @@ document.addEventListener("DOMContentLoaded", async() => {
     inputContainer.appendChild(button);
     chatContainer.appendChild(inputContainer);
 
+    //Actual stuff (send "ilovereaps" in chat)
     let messages = await loadMessages(50,user);
     for (const msg of messages) {
         addMessage(msg.username,msg.message);
     }
+
     chatWindow.scrollTop = chatWindow.scrollHeight;
     chatWindow.addEventListener("scroll", async () => {
-        if(chatWindow.scrollTop <= 5 && !loading && !allLoaded){
+        if (chatWindow.scrollTop <= 5 && !loading && !allLoaded) {
           const oldHeight = chatWindow.scrollHeight;
           const older = await loadMessages(50,user);
-          for(const msg of older){
+          for (const msg of older) {
             addMessage(msg.username,msg.message,true);
           }
           chatWindow.scrollTop = chatWindow.scrollHeight-oldHeight;
         }
     });
 
+    //Websocket
     let chatroom = getChat();
     const ws = new WebSocket(`wss://reaperclone.onrender.com/?room=${chatroom}`);
+
     ws.addEventListener("open", () => {
         console.log("WebSocket connected to room:", chatroom);
     });
+
     ws.addEventListener("message", (event) => {
         const data = JSON.parse(event.data);
         if (data.type === "chatmessage") {
@@ -231,6 +254,7 @@ document.addEventListener("DOMContentLoaded", async() => {
             }
         }
     });
+
     ws.addEventListener("close", () => {
         input.disabled = true;
         button.disabled = true;
@@ -238,15 +262,16 @@ document.addEventListener("DOMContentLoaded", async() => {
     });
 
     input.addEventListener("keydown", () => {
-        if(!typing){
+        if (!typing) {
             typing = true;
             start = Date.now();
         }
         keycount++;
     });
+
     button.addEventListener("click", () => sendMessage(user));
     input.addEventListener("keydown", (e) => {
-        if(e.key === "Enter"){
+        if (e.key == "Enter") {
             sendMessage(user);
         }
     });

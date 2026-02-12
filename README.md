@@ -21,4 +21,3 @@ This is a solo project worked on for 8 days, around 14 hours in devtime at 6/20/
 6/12/25 - Main timer system and HTML for the gamepage completed, displays time until the game starts
 
 Incoming features in order of priority - Chat system for multiple rooms, CSS styling, dissing you for your reaps, more bonuses. CSS will take a while so it will be worked on throughout.
-

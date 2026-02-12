@@ -9,10 +9,10 @@ const registeredcache = new Map();
 let resolved = false;
 let cacheduser = null;
 
-async function fetchJSON(path,token){
+async function fetchJSON(path,token) {
   const idToken = token
-  let res = await fetch(link+path,{
-    headers:{
+  let res = await fetch(link + path, {
+    headers: {
       Authorization: `Bearer ${idToken}`,
     },
   });
@@ -21,11 +21,12 @@ async function fetchJSON(path,token){
 
 async function getCurrentUser() {
   return new Promise((resolve) => {
-    if(resolved){
+    if (resolved) {
       unsubscribe();
       resolve(cacheduser);
     }
-    const unsubscribe = onAuthStateChanged(auth,(user) => {
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
       cacheduser = user;
       resolved = true;
       unsubscribe();
@@ -34,27 +35,29 @@ async function getCurrentUser() {
   });
 }
 
-
-export async function checkAuthAndRedirect(){
+export async function checkAuthAndRedirect() {
   const user = await getCurrentUser();
-  if(!user){
+  if (!user) {
     window.location.href = link + "login";
     return;
   }
-  try{
+
+  try {
     let token = await user.getIdToken();
     let registered = registeredcache.get(user.uid);
-    if(registered == undefined){
-      registered = await fetchJSON("users/" + user.uid,token);
+
+    if (registered == undefined) {
+      registered = await fetchJSON("users/" + user.uid, token);
       registeredcache.set(user.uid,registered);
     }
-    if(registered){
+
+    if (registered) {
       return user;
-    }else{
+    } else { 
       window.location.href = link + "login";
       return;
     }
-  }catch(e){
+  } catch (e){
     console.error("Error fetching registration status:", e);
     window.location.href = link + "login";
     return;
@@ -63,19 +66,22 @@ export async function checkAuthAndRedirect(){
 
 export async function redirectFromLogin() {
   const user = await getCurrentUser();
-  if(!user){
+  if (!user) {
     return;
   }
+
   let token = await user.getIdToken();
   let registered = registeredcache.get(user.uid);
-  if(registered == undefined){
+
+  if (registered == undefined) {
     registered = await fetchJSON("users/" + user.uid,token);
     registeredcache.set(user.uid,registered);
   }
-  if(registered){
+
+  if (registered) {
     window.location.href = link;
     return;
-  }else{
+  } else {
     return user;
   }
 }
