@@ -1088,7 +1088,7 @@ app.post("/game:gameid/reap", authenticateToken, async (req, res) => {
 });
 
 app.get("/:gameid/gamedata", async (req, res) => {
-  const gamenum = req.params.gameid.replace("game","");
+  const gamenum = req.params.gameid.replace("game", "");
   try {
     const currentTime = Date.now();
     let data = await loadData(gamenum);

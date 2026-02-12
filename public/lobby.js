@@ -15,10 +15,10 @@ async function fetchJSON(path,token){
 function makeHtml(element){
     const gamediv = document.createElement("div");
     const name = element.name
-    gamediv.id = name
+    gamediv.id = name.substring(4);
 
     const heading = document.createElement("h3");
-    heading.textContent = "Game " + name.substring(4);
+    heading.textContent = "Game " + name;
     heading.id = name + "header";
 
     const desc = document.createElement("p");
