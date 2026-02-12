@@ -51,15 +51,18 @@ document.addEventListener("DOMContentLoaded", async() => {
     try{
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-      console.log(user);
       const idToken = await user.getIdToken();
-      const users = await fetchJSON("users/", idToken);
-
-      if (!users) {
-        document.getElementById("register").style.display = "block";
-        document.getElementById("loginmenu").style.display = "none";
+      if(idToken == "" || !idToken) {
+        document.getElementById("error").innerHTML = "Please reload the page and try again, contact @CircularBlox on AoPS or Discord if you face further issues."
       } else {
-        window.location.replace(link);
+        const users = await fetchJSON("users/", idToken);
+
+        if (!users) {
+          document.getElementById("register").style.display = "block";
+          document.getElementById("loginmenu").style.display = "none";
+        } else {
+          window.location.replace(link);
+        }
       }
 
     } catch (error){
