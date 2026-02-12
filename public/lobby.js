@@ -15,7 +15,7 @@ async function fetchJSON(path,token){
 function makeHtml(element){
     const gamediv = document.createElement("div");
     const name = element.name
-    gamediv.id = name.substring(4);
+    gamediv.id = name;
 
     const heading = document.createElement("h3");
     heading.textContent = "Game " + name;
@@ -51,7 +51,7 @@ function makeHtml(element){
         const linkfame = document.createElement("a");
         linkfame.href = link + name;
 
-        let upperstr = name.charAt(0).toUpperCase() + name.substring(1, 4) + " " + name.slice(4);
+        let upperstr = name.charAt(0).toUpperCase() + name + " " + name.slice(4);
         linkfame.textContent = upperstr + " - " + element.winner;
         linkfame.id = "linkto" + name;
         linkfame.href = link + name;
