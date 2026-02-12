@@ -248,7 +248,7 @@ async function getGames() {
         running = true;
       }
 
-      name = name.substring(1, 4);
+      name = name.substring(4);
 
       return{
         name,

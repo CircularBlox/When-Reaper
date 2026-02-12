@@ -26,7 +26,7 @@ function makeHtml(element){
     desc.id = name + "desc";
 
     const linkgame = document.createElement("a");
-    linkgame.href = link + name;
+    linkgame.href = link + "game?id=" + name;
     linkgame.textContent = "Play here";
     linkgame.id = "linkto" + name;
 
