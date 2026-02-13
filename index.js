@@ -250,7 +250,7 @@ async function getGames() {
 async function getGameById(id) {
   const now = Date.now();
 
-  const gameRef = db.ref("game_" + id + "/gamedata");
+  const gameRef = db.ref("game" + id + "/gamedata");
   const snapshot = await gameRef.once("value");
 
   if (!snapshot.exists()) return null;
@@ -317,21 +317,6 @@ async function loadData(gamenum) {
 
 async function saveData(gamenum, data) {
   await db.ref(`game${gamenum}/gamedata`).update(data);
-}
-
-function getChat(curlink) {
-  const split = curlink.split("/");
-  if (split[split.length - 1] == "") {
-    split.pop();
-  }
-
-  let chat ="";
-  if (split[split.length - 1].includes(".com")) {
-    chat ="lobby";
-  } else {
-    chat = split[split.length - 1];
-  }
-  return chat;
 }
 
 function isAlphanumeric(name) {
@@ -728,9 +713,6 @@ async function reap(res, gamenum, userId, isfreereap){
 }
 
 async function chatExists(chat) {
-  console.log("Checking "+chat);
-  console.log(chat.toLowerCase().includes("game"))
-  console.log(await getGameById(Number(chat.substring(4))));
   if (!chat || typeof chat != "string") {
     return false;
   }
