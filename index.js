@@ -833,6 +833,8 @@ app.use(async (req, res, next) => {
     const data = doc.data();
     if (!data) return next();
 
+    if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
+
     const adminPassword = req.query.admin_password;
     console.log(adminPassword)
     console.log('h')
@@ -844,8 +846,6 @@ app.use(async (req, res, next) => {
     const maintenanceActive = onMaintenance(start, end);
 
     if (publicPaths.includes(req.path)) return next();
-
-    if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
 
     if (!maintenanceActive) {
       if (req.path === "/maintenance") return res.redirect("/");
