@@ -239,38 +239,13 @@ async function getGames() {
         name,
         running,
         description,
+        starttime,
         winner,
       };
     })
   );
 
   return gameinfo;
-}
-
-async function getGameById(id) {
-  const now = Date.now();
-
-  const gameRef = db.ref("game" + id + "/gamedata");
-  const snapshot = await gameRef.once("value");
-
-  if (!snapshot.exists()) return null;
-
-  const gamedata = snapshot.val();
-
-  const starttime = gamedata.starttime;
-  const description = gamedata.description;
-  const winner = gamedata.winner;
-
-  let running = false;
-  if (now >= starttime && winner === "") {
-    running = true;
-  }
-
-  return {
-    running,
-    description,
-    winner,
-  };
 }
 
 async function loadReaps(gamenum) {
@@ -308,7 +283,8 @@ async function loadData(gamenum) {
     return {
       description: values.description,
       gamerunning: values.gamerunning,
-      starttime: values.starttime
+      starttime: values.starttime,
+      winner: values.winner
     };
   }
 
@@ -725,7 +701,7 @@ async function chatExists(chat) {
     return false;
   }
 
-  const game = await getGameById(Number(chat.substring(4)));
+  const game = await loadData(Number(chat.substring(4)));
   if (!game) {
     return false;
   }
@@ -774,7 +750,7 @@ async function validateGame(req, res, next) {
     return res.status(400).json({ error: "Missing gameId" });
   }
 
-  const game = await getGameById(gameId);
+  const game = await loadData(gameId);
 
   if (!game) {
     return res.status(404).json({ error: "Invalid game." });

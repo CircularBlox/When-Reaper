@@ -2,10 +2,10 @@ import {checkAuthAndRedirect} from "./authcheck.js";
 let user = await checkAuthAndRedirect();
 const link = "https://reaperclone.onrender.com/";
 
-async function fetchJSON(path,token){
+async function fetchJSON (path, token) {
     const idToken = token
-    let res = await fetch(link+path,{
-      headers:{
+    let res = await fetch(link + path,{
+      headers: {
         Authorization: `Bearer ${idToken}`,
       },
     });
@@ -64,9 +64,9 @@ function makeHtml(element){
     }
 }
 
-async function getGames(){
+async function getGames() {
     let token = await user.getIdToken();
-    let gamedata = await fetchJSON("games",token)
+    let gamedata = await fetchJSON("games", token)
     for (let i = 0; i < gamedata.length; i++) {
         let element = gamedata[i];
         makeHtml(element);
