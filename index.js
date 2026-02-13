@@ -1146,7 +1146,7 @@ app.post("/reap", authenticateUser, validateGame, async (req, res) => {
   return res.json(reap(res, gamenum, userId, false)); //3rd one means no freereap
 });
 
-app.get("/gamedata", authenticateUser, validateGame, async (req, res) => {
+app.get("/gamedata", authenticateUser, async (req, res) => {
   const gamenum = req.query.id;
 
   if (!gamenum) {
