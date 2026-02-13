@@ -837,11 +837,17 @@ app.use(async (req, res, next) => {
 
     const start = data.maintenancestart.seconds * 1000;
     const end = data.maintenanceend.seconds * 1000;
-    const maintenanceActive = onMaintenance(start, end)
+    const maintenanceActive = onMaintenance(start, end);
     
-    if(!maintenanceActive) return next();
+    if (!maintenanceActive) {
+      if (req.path == "/maintenance") {
+        return res.redirect("/");
+      } else {
+        return next();
+      }
+    }
 
-    if (req.path == "/healthz" || req.path == "/maintenancedata") return next();
+    if (req.path == "/healthz" || req.path == "/maintenancedata" || req.path == "/maintenance") return next();
 
     const adminPassword = req.query.admin_password || req.headers["x-admin-password"];
     const correctPassword = process.env.ADMINPASSWORD;
@@ -849,7 +855,6 @@ app.use(async (req, res, next) => {
     if (adminPassword && correctPassword && adminPassword == correctPassword) return next();
 
     if (req.method == "GET" || req.method == "POST") {
-      if (req.path == "/maintenance") return next();
       return res.redirect("/maintenance");
     }
 
