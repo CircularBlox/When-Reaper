@@ -1084,7 +1084,7 @@ app.get("/game", (req, res) => {
   res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
 });
 
-app.get("/leaderboard", authenticateUser, validateGame, async (req, res) => {
+app.get("/leaderboard", authenticateUser, async (req, res) => {
   const gamenum = req.query.id;
   try {
     const leaderboard = await loadLeaderboard(gamenum);

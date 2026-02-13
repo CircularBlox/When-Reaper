@@ -237,6 +237,11 @@ async function pageLoad() {
 
     makeLeaderboard();
     mostrecentreapdisplay();
+    
+    const bd = await fetchJSON("gb", gamenum, user);
+    if (bd) {
+      inject(bd,"recentreaps","afterend");
+    }
   }
 }
 
@@ -278,11 +283,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  const bd = await fetchJSON("/gb", gamenum, user);
-  if (bd) {
-    inject(bd,"recentreaps","afterend");
-  }
-
   setInterval(async function() {
     const now = Date.now();
     if (data.winner != "" && !data.gamerunning) {
@@ -294,7 +294,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     } else {
       if (data.starttime > now) {
-        const res = "Game starts in " + timetoseconds(data.starttime-now);
+        const res = "Game starts in " + timetoseconds(calcTime());
         document.getElementById("timeleft").innerHTML = res;
       } else {
         document.getElementById("wait").style.display = "none";
