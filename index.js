@@ -837,14 +837,14 @@ app.use(async (req, res, next) => {
     const end = data.maintenanceend.seconds * 1000;
     const maintenanceActive = onMaintenance(start, end);
 
-    console.log(req.path);
-
     if (publicPaths.includes(req.path)) return next();
 
     if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
 
     const adminPassword = req.query.admin_password || req.headers["x-admin-password"];
-    if (adminPassword && process.env.ADMINPASSWORD && adminPassword === process.env.ADMINPASSWORD) return next();
+    console.log(adminPassword)
+    console.log(process.env.ADMINPASSWORD)
+    if (adminPassword && process.env.ADMINPASSWORD && adminPassword == process.env.ADMINPASSWORD) return next();
 
     if (!maintenanceActive) {
       if (req.path === "/maintenance") return res.redirect("/");
