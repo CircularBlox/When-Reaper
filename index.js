@@ -17,8 +17,6 @@ import rateLimit from "express-rate-limit";
 import crypto from "crypto";
 import { start } from "repl";
 
-app.use(cookieParser());
-
 const algorithm = "aes-256-cbc";
 const secretKey = "790fca27d97163865522a306cd29a364b32f8a138e42b373992940fdbfd6bd08"
 const ivLength = 16;
@@ -69,6 +67,7 @@ const wss = new WebSocketServer({ server });
 
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
 
 /*const limiter = rateLimit({
   windowMs: 10 * 1000,
