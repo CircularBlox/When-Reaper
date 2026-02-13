@@ -815,12 +815,10 @@ function onMaintenance(start, end) {
 }
 
 const publicPaths = [
-  "",
-  "/",
   "/maintenance",
   "/maintenance.html",
   "/healthz",
-  "/maintenancedata"
+  "/maintenancedata",
 ];
 
 app.get("/healthz", (req, res) => {
@@ -835,18 +833,21 @@ app.use(async (req, res, next) => {
 
     if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
 
-    const adminPassword = req.query.admin_password;
-    console.log(adminPassword)
+    console.log(req.cookies?.admin)
     console.log(req.path)
     console.log(process.env.ADMINPASSWORD)
     console.log("")
-    if (adminPassword && process.env.ADMINPASSWORD && adminPassword == process.env.ADMINPASSWORD) return next();
+    if (req.cookies?.admin && req.cookies.admin == process.env.ADMINPASSWORD) {
+      return next();
+    }
 
     const start = data.maintenancestart.seconds * 1000;
     const end = data.maintenanceend.seconds * 1000;
     const maintenanceActive = onMaintenance(start, end);
 
-    if (publicPaths.includes(req.path)) return next();
+    for (let i = 0; i < publicPaths.length; i++){
+      if (publicPaths[i].includes(req.path)) return next();
+    }
 
     if (!maintenanceActive) {
       if (req.path === "/maintenance") return res.redirect("/");
