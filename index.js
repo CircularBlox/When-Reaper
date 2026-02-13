@@ -720,6 +720,27 @@ async function reap(gamenum, userId, isfreereap){
   }
 }
 
+async function chatExists(chat) {
+  if (!chat || typeof chat != "string") {
+    return res.status(400).json({ error: "Invalid chat room" });
+  }
+
+  if (chat == "lobby") {
+    return true;
+  }
+
+  if (!chat.toLowerCase().includes("game")) {
+    return false;
+  }
+
+  const game = await getGameById(chat.substring(4));
+  if (!game) {
+    return false;
+  }
+
+  return true;
+}
+
 
 // ------------------ WebSocket connection logs ------------------
 wss.on("connection", (ws) => {
@@ -735,30 +756,34 @@ wss.on("connection", (ws) => {
 });
 
 //Security
-async function securityChecks(req, res, next) {
-  //Auth
+async function authenticateUser(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const idToken = req.body.idToken || (authHeader.startsWith("Bearer ") ? authHeader.substring(7).trim() : null);
 
   if (!idToken) {
-    return res.status(401).json({error: "Missing ID token" });
+    return res.status(401).json({ error: "Missing ID token" });
   }
 
   try {
     const decodedToken = await admin.auth().verifyIdToken(idToken);
-    req.user = decodedToken; //Contains uid
+    req.user = decodedToken;
+
+    next();
   } catch (err) {
     console.error("[AUTHError]", err);
-    return res.status(401).json({error: "Invalid or expired ID token" });
+    return res.status(401).json({ error: "Invalid or expired ID token" });
   }
+}
 
-  //Game
+async function validateGame(req, res, next) {
   const gameId = req.query.id;
+
   if (!gameId) {
     return res.status(400).json({ error: "Missing gameId" });
   }
 
   const game = await getGameById(gameId);
+
   if (!game) {
     return res.status(404).json({ error: "Invalid game." });
   }
@@ -767,8 +792,8 @@ async function securityChecks(req, res, next) {
     return res.status(400).json({ error: "Game is not running." });
   }
 
-  next();
-
+  req.game = game;
+  return true;
 }
 
 //------------------ Catch-all 404 ------------------
@@ -871,13 +896,13 @@ app.get("/games", async (req, res) => {
   return res.json(games);
 });
 
-app.get("/users/:userid", securityChecks, async(req, res) => {
+app.get("/users/:userid", authenticateUser, async(req, res) => {
   const id = req.params.userid;
   const registered = await isLoggedIn(id);
   return res.json(registered);
 });
 
-app.get("/me", securityChecks, async (req, res) => {
+app.get("/me", authenticateUser, async (req, res) => {
   const userId = req.user.uid;
   try {
     const username = await getUsernameCached(userId);
@@ -887,7 +912,7 @@ app.get("/me", securityChecks, async (req, res) => {
   }
 });
 
-app.post("/usebomb", securityChecks, async (req, res) => {
+app.post("/usebomb", authenticateUser, validateGame, async (req, res) => {
   const userId = req.user.uid;
   const gameId = req.query.id;
   const user = await getUsernameCached(userId);
@@ -900,7 +925,7 @@ app.post("/usebomb", securityChecks, async (req, res) => {
   }
 });
 
-app.post("/usefreereap", securityChecks, async (req, res) => {
+app.post("/usefreereap", authenticateUser, validateGame, async (req, res) => {
   const userId = req.user.uid;
   const gameId = req.query.id;
   const user = await getUsernameCached(userId);
@@ -914,18 +939,19 @@ app.post("/usefreereap", securityChecks, async (req, res) => {
 });
 
 //Chat
-app.post("/loadchatmessages", securityChecks, async (req, res) => {
-  const {room, limit, before} = req.body;
+app.post("/loadchatmessages", authenticateUser, async (req, res) => {
+  const {room, limit, before} = req.body; //room is game+id
 
   //Cap the limit to prevent abuse
   const maxlimit = 50;
   const safeLimit = Math.min(parseInt(limit) || 50, maxlimit);
 
-  if (!url || typeof url != "string") {
-      return res.status(400).json({ error: "Invalid chatUrl" });
+  const exists = await chatExists(room);
+  if (!exists) {
+    return res.status(400).json({ error: "Invalid chat room" });
   }
 
-  const chatRef = firestore.collection("gamechat").doc(chat + "chat").collection("messages");
+  const chatRef = firestore.collection("gamechat").doc(room + "chat").collection("messages");
   let query = chatRef.orderBy("timestamp", "desc").limit(safeLimit);
 
   if (before) {
@@ -941,9 +967,14 @@ app.post("/loadchatmessages", securityChecks, async (req, res) => {
   res.json(messages);
 });
 
-app.post("/sendchatmessage", securityChecks, async (req, res) => {
+app.post("/sendchatmessage", authenticateUser, async (req, res) => {
   const { message, keycount, elapsed, chat } = req.body;
   const userId = req.user.uid;
+
+  const exists = await chatExists(chat);
+  if (!exists) {
+    return res.status(400).json({ error: "Invalid chat room" });
+  }
 
   const now = Date.now();
   if (!chatCooldowns.has(chat)) {
@@ -960,7 +991,7 @@ app.post("/sendchatmessage", securityChecks, async (req, res) => {
   }
 
   if (message.length > keycount || elapsed < 50) {
-    return res.json({ msg:"Bro tried to bot chat messages on a useless game and still failed. How bad are you at ts gang 🥀" });
+    return res.json({msg: "Bro tried to bot chat messages on a useless game and still failed. How bad are you at ts gang 🥀" });
   }
 
   const username = await getUsernameCached(userId);
@@ -969,13 +1000,13 @@ app.post("/sendchatmessage", securityChecks, async (req, res) => {
   for (const char of message) {
     const code = char.charCodeAt(0);
     if (!(code >= 32 && code <= 126)) {
-      return res.status(200).json({msg: "Contains unknown letter or symbol."});
+      return res.status(400).json({msg: "Contains unknown letter or symbol."});
     }
   }
 
   let valid = isValid(message);
   if(!valid){
-    return res.status(200).json({msg: "Contains banned term." });
+    return res.status(400).json({msg: "Contains banned term." });
   }
 
   const newMessage = {
@@ -1008,7 +1039,7 @@ app.post("/sendchatmessage", securityChecks, async (req, res) => {
 });
 
 //User creation / check route
-app.post("/usercheck", securityChecks, async (req, res) => {
+app.post("/usercheck", authenticateUser, async (req, res) => {
   const {username: name} = req.body;
   const id = req.user.uid;
 
@@ -1029,7 +1060,7 @@ app.post("/usercheck", securityChecks, async (req, res) => {
   return res.status(200).json({allowed:"Good!"});
 });
 
-app.post("/registeruser", securityChecks, async(req, res) => {
+app.post("/registeruser", authenticateUser, async(req, res) => {
   const { email: email, username: name, password: password} = req.body;
   const id = req.user.uid;
   console.log({ email, password });
@@ -1074,7 +1105,7 @@ app.get("/game", (req, res) => {
   res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
 });
 
-app.get("/leaderboard", securityChecks, async (req, res) => {
+app.get("/leaderboard", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   try {
     const leaderboard = await loadLeaderboard(gamenum);
@@ -1085,7 +1116,7 @@ app.get("/leaderboard", securityChecks, async (req, res) => {
   }
 });
 
-app.get("/reaps", securityChecks, async (req, res) => {
+app.get("/reaps", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   try{
     const reaps = await loadReaps(gamenum);
@@ -1107,8 +1138,8 @@ app.get("/reaps", securityChecks, async (req, res) => {
   }
 });
 
-app.get("/game:gameid/lastuserreap", securityChecks, async (req, res) => {
-  const gamenum = req.params.gameid;
+app.get("/lastuserreap", authenticateUser, validateGame, async (req, res) => {
+  const gamenum = req.query.id;
   const id = req.user.uid;
   const username = getUsernameCached(id)
   try {
@@ -1120,22 +1151,23 @@ app.get("/game:gameid/lastuserreap", securityChecks, async (req, res) => {
   }
 });
 
-app.get("/game:gameid/gb", securityChecks, async (req, res) => {
+app.get("/gb", authenticateUser, validateGame, async (req, res) => {
+  const gamenum = req.query.id;
   const userId = req.user.uid;
   let username = await getUsernameCached(userId);
-  const gamenum = req.params.gameid;
-  let bombs = await sendBonusHTML("bombs",gamenum,username)
+
+  let bombs = await sendBonusHTML("bombs", gamenum, username)
   return res.json(bombs)
 });
 
-app.post("/game:gameid/reap", securityChecks, async (req, res) => {
-  const gamenum = req.params.gameid;
+app.post("/reap", authenticateUser, validateGame, async (req, res) => {
+  const gamenum = req.query.id;
   const userId = req.user.uid;
 
   return res.json(reap(gamenum, userId, false)); //3rd one means no freereap
 });
 
-app.get("/gamedata", async (req, res) => {
+app.get("/gamedata", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
 
   if (!gamenum) {
@@ -1146,7 +1178,7 @@ app.get("/gamedata", async (req, res) => {
     const currentTime = Date.now();
     let data = await loadData(gamenum);
     if (!data) {
-      return res.status(400).json({error:"No game data found." });
+      return res.status(400).json({error: "No game data found." });
     }
 
     if(currentTime >= data.starttime) {
@@ -1159,11 +1191,11 @@ app.get("/gamedata", async (req, res) => {
     return res.status(200).json(data);
   } catch (err){
     console.error(err);
-    return res.status(500).json({error:"Internal servererror" });
+    return res.status(500).json({error:"Internal server error" });
   }
 });
 
-app.get("/getpolls", async(req, res) => {
+app.get("/getpolls", authenticateUser, async(req, res) => {
   const pollsSnapshot = await firestore.collection("polls").get();
   const polls = pollsSnapshot.docs.map((doc) => {
     return {
