@@ -934,8 +934,7 @@ app.post("/usefreereap", authenticateUser, validateGame, async (req, res) => {
 
 //Chat
 app.post("/loadchatmessages", authenticateUser, async (req, res) => {
-  const {room, limit, before} = req.body; //room is game+id
-  console.log(room, limit, before);
+  const {chat: room, limit, before} = req.body; //room is game+id
 
   //Cap the limit to prevent abuse
   const maxlimit = 50;
