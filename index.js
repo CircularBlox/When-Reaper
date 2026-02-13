@@ -728,6 +728,9 @@ async function reap(res, gamenum, userId, isfreereap){
 }
 
 async function chatExists(chat) {
+  console.log("Checking "+chat);
+  console.log(chat.toLowerCase().includes("game"))
+  console.log(await getGameById(Number(chat.substring(4))));
   if (!chat || typeof chat != "string") {
     return false;
   }
@@ -740,7 +743,7 @@ async function chatExists(chat) {
     return false;
   }
 
-  const game = await getGameById(chat.substring(4));
+  const game = await getGameById(Number(chat.substring(4)));
   if (!game) {
     return false;
   }
