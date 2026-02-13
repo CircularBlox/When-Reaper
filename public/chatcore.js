@@ -144,6 +144,38 @@ document.addEventListener("DOMContentLoaded", async() => {
         return;
     }
 
+    //Websocket
+    let chatroom = getChat();
+    const ws = new WebSocket(`wss://reaperclone.onrender.com/?room=${chatroom}`);
+
+    ws.addEventListener("open", () => {
+        console.log("WebSocket connected to room:", chatroom);
+    });
+
+    ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "chatmessage") {
+            if(data.chat == chatroom){
+                const {username, message} = data.message;
+                addMessage(username,message);
+            }
+        }
+    });
+
+    ws.addEventListener("close", () => {
+        input.disabled = true;
+        button.disabled = true;
+        input.placeholder = "Disconnected. Please refresh.";
+    });
+
+    input.addEventListener("keydown", () => {
+        if (!typing) {
+            typing = true;
+            start = Date.now();
+        }
+        keycount++;
+    });
+
     //Chat
     const chatContainer = document.createElement("div");
     chatContainer.style.width = "300px";
@@ -231,38 +263,6 @@ document.addEventListener("DOMContentLoaded", async() => {
           }
           chatWindow.scrollTop = chatWindow.scrollHeight-oldHeight;
         }
-    });
-
-    //Websocket
-    let chatroom = getChat();
-    const ws = new WebSocket(`wss://reaperclone.onrender.com/?room=${chatroom}`);
-
-    ws.addEventListener("open", () => {
-        console.log("WebSocket connected to room:", chatroom);
-    });
-
-    ws.addEventListener("message", (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === "chatmessage") {
-            if(data.chat == chatroom){
-                const {username, message} = data.message;
-                addMessage(username,message);
-            }
-        }
-    });
-
-    ws.addEventListener("close", () => {
-        input.disabled = true;
-        button.disabled = true;
-        input.placeholder = "Disconnected. Please refresh.";
-    });
-
-    input.addEventListener("keydown", () => {
-        if (!typing) {
-            typing = true;
-            start = Date.now();
-        }
-        keycount++;
     });
 
     button.addEventListener("click", () => sendMessage(user));

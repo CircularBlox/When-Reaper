@@ -836,10 +836,6 @@ app.use(async (req, res, next) => {
 
     if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
 
-    console.log(req.cookies?.admin)
-    console.log(req.path)
-    console.log(process.env.ADMINPASSWORD)
-    console.log("")
     if (req.cookies?.admin && req.cookies.admin == process.env.ADMINPASSWORD) {
       return next();
     }
