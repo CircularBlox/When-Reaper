@@ -171,14 +171,14 @@ function setupSocket() {
 
 async function pageLoad() {
   [data, leaderboard] = await Promise.all([
-    fetchJSON("/gamedata?id=" + gamenum),
-    fetchJSON("/leaderboard?id=" + gamenum),
+    fetchJSON("gamedata?id=" + gamenum),
+    fetchJSON("leaderboard?id=" + gamenum),
   ]);
 
   if (data.starttime < Date.now()) {
     const [reapData, lastReap] = await Promise.all([
-      fetchJSON("/reaps?id=" + gamenum),
-      fetchJSON("/lastuserreap?id=" + gamenum),
+      fetchJSON("reaps?id=" + gamenum),
+      fetchJSON("lastuserreap?id=" + gamenum),
     ]);
 
     reaps = Object.values(reapData || {}).sort(
