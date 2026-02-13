@@ -246,10 +246,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const me = await fetchJSON("me");
   username = me.username;
 
-  document.getElementById("desc").innerHTML = data.description;
-
   await pageLoad();
   setupSocket();
+
+  document.getElementById("desc").innerHTML = data.description;
 
   document.addEventListener("click", async (e) => {
     if (e.target && e.target.id == "bomb-use") {
