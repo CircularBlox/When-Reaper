@@ -830,7 +830,7 @@ app.get("/healthz", (req, res) => {
  
 app.use(async (req, res, next) => {
   try {
-    const doc = await firestore.collection("settings").doc("maintenance").get();
+    const doc = await firestore.collection("settings").doc("maintenence").get();
     const data = doc.data();
 
     if (!data) return next();
