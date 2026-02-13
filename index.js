@@ -814,14 +814,6 @@ function onMaintenance(start, end) {
   return (Date.now() > start && Date.now() < end);
 }
 
-app.get("/maintenancedata", async (req, res) => {
-  return res.json(await getMaintenanceData());
-});
-
-app.get("/maintenance", (req, res) => {
-  res.sendFile(path.join(dirname, "public", "maintenance.html"));
-});
-
 const publicPaths = [
   "",
   "/",
@@ -839,31 +831,27 @@ app.use(async (req, res, next) => {
   try {
     const doc = await firestore.collection("settings").doc("maintenence").get();
     const data = doc.data();
-
     if (!data) return next();
 
     const start = data.maintenancestart.seconds * 1000;
     const end = data.maintenanceend.seconds * 1000;
     const maintenanceActive = onMaintenance(start, end);
 
-    console.log(req.path)
-    
-    if (!maintenanceActive) {
-      if (req.path == "/maintenance") {
-        return res.redirect("/");
-      } else {
-        return next();
-      }
-    }
+    console.log(req.path);
 
-    if (req.path == "/healthz" || req.path == "/maintenancedata" || req.path == "/maintenance") return next();
+    if (publicPaths.includes(req.path)) return next();
+
+    if (req.path.match(/\.(js|css|png|jpg|jpeg|svg|ico)$/)) return next();
 
     const adminPassword = req.query.admin_password || req.headers["x-admin-password"];
-    const correctPassword = process.env.ADMINPASSWORD;
+    if (adminPassword && process.env.ADMINPASSWORD && adminPassword === process.env.ADMINPASSWORD) return next();
 
-    if (adminPassword && correctPassword && adminPassword == correctPassword) return next();
+    if (!maintenanceActive) {
+      if (req.path === "/maintenance") return res.redirect("/");
+      return next();
+    }
 
-    if (req.method == "GET" || req.method == "POST") {
+    if (req.method == "GET" || req.method === "POST") {
       return res.redirect("/maintenance");
     }
 
@@ -873,6 +861,14 @@ app.use(async (req, res, next) => {
     console.error("Maintenance middleware error:", err);
     return res.status(500).send("Server error");
   }
+});
+
+app.get("/maintenance", (req, res) => {
+  res.sendFile(path.join(dirname, "public", "maintenance.html"));
+});
+
+app.get("/maintenancedata", async (req, res) => {
+  return res.json(await getMaintenanceData());
 });
 
 app.use(express.static(path.join(dirname, "public")));
