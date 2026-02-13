@@ -10,10 +10,14 @@ import fs from "fs";
 import {readFile} from "fs/promises";
 import {fileURLToPath} from "url";
 
+import cookieParser from "cookie-parser";
+
 import rateLimit from "express-rate-limit";
 
 import crypto from "crypto";
 import { start } from "repl";
+
+app.use(cookieParser());
 
 const algorithm = "aes-256-cbc";
 const secretKey = "790fca27d97163865522a306cd29a364b32f8a138e42b373992940fdbfd6bd08"
