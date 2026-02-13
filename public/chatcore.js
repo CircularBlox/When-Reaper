@@ -2,7 +2,7 @@ import {checkAuthAndRedirect} from "./authcheck.js";
 const link = "https://reaperclone.onrender.com/";
 let cansend = true
 
-function getChat() {
+async function getChat() {
     const url = new URL(window.location.href);
     const gameId = url.searchParams.get("id");
 
@@ -145,7 +145,7 @@ document.addEventListener("DOMContentLoaded", async() => {
     }
 
     //Websocket
-    let chatroom = getChat();
+    let chatroom = await getChat();
     const ws = new WebSocket(`wss://reaperclone.onrender.com/?room=${chatroom}`);
 
     ws.addEventListener("open", () => {
@@ -157,7 +157,7 @@ document.addEventListener("DOMContentLoaded", async() => {
         if (data.type === "chatmessage") {
             if(data.chat == chatroom){
                 const {username, message} = data.message;
-                addMessage(username,message);
+                addMessage(username, message);
             }
         }
     });
@@ -240,7 +240,7 @@ document.addEventListener("DOMContentLoaded", async() => {
     chatContainer.appendChild(inputContainer);
 
     //Actual stuff (send "ilovereaps" in chat)
-    let messages = await loadMessages(50,user);
+    let messages = await loadMessages(50, user);
     for (const msg of messages) {
         addMessage(msg.username,msg.message);
     }
@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", async() => {
     chatWindow.addEventListener("scroll", async () => {
         if (chatWindow.scrollTop <= 5 && !loading && !allLoaded) {
           const oldHeight = chatWindow.scrollHeight;
-          const older = await loadMessages(50,user);
+          const older = await loadMessages(50, user);
           for (const msg of older) {
             addMessage(msg.username,msg.message,true);
           }
