@@ -112,6 +112,10 @@ function mostrecentreapdisplay() {
   }
 }
 
+function inject(c,q,t){
+  document.getElementById(q).insertAdjacentHTML(t,c);
+}
+
 async function reaped() {
   const data = await postJSON("/reap?id=" + gamenum);
 
