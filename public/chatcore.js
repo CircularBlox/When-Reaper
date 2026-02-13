@@ -168,14 +168,6 @@ document.addEventListener("DOMContentLoaded", async() => {
         input.placeholder = "Disconnected. Please refresh.";
     });
 
-    input.addEventListener("keydown", () => {
-        if (!typing) {
-            typing = true;
-            start = Date.now();
-        }
-        keycount++;
-    });
-
     //Chat
     const chatContainer = document.createElement("div");
     chatContainer.style.width = "300px";
@@ -267,6 +259,11 @@ document.addEventListener("DOMContentLoaded", async() => {
 
     button.addEventListener("click", () => sendMessage(user));
     input.addEventListener("keydown", (e) => {
+        if (!typing) {
+            typing = true;
+            start = Date.now();
+        }
+        keycount++;
         if (e.key == "Enter") {
             sendMessage(user);
         }
