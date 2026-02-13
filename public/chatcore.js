@@ -145,7 +145,7 @@ document.addEventListener("DOMContentLoaded", async() => {
     }
 
     //Websocket
-    let chatroom = await getChat();
+    chatroom = await getChat();
     const ws = new WebSocket(`wss://reaperclone.onrender.com/?room=${chatroom}`);
 
     ws.addEventListener("open", () => {
