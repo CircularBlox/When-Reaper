@@ -1,6 +1,6 @@
 const link = "https://reaperclone.onrender.com/";
 document.addEventListener("DOMContentLoaded", async() => {
-    const response = await fetch(link+"maintenancedata");
+    const response = await fetch(link + "maintenancedata");
     if (response.ok) {
         const data = await response.json();
         const start = new Date(data.start).toLocaleString();

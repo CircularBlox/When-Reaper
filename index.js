@@ -271,7 +271,7 @@ async function getGameById(id) {
 }
 
 async function loadReaps(gamenum) {
-  const snapshot = await db.ref(`game${gamenum} / reaps`).once("value");
+  const snapshot = await db.ref(`game${gamenum}/reaps`).once("value");
   return snapshot.exists() ? snapshot.val() || {} : {};
 }
 
@@ -399,14 +399,14 @@ async function sendBonusHTML(bonus, gamenum, user) {
   }
 }
 
-async function useFreeReap(user, gamenum) {
+async function useFreeReap(res, user, gamenum) {
   let ref = db.ref(`game${gamenum}/special/freereaps/counts/${user}`);
   let val = await ref.once("value");
   let count = val.val();
 
   if (count > 0) {
     //Reap
-    let info = reap(gamenum,user.uid, true);
+    let info = reap(res, gamenum,user.uid, true);
     await ref.transaction((current) => {
       return (current || 0) - 1;
     });
@@ -447,7 +447,7 @@ async function addFreeReap(user, gamenum) {
   return await sendBonusHTML("freereaps", gamenum, user)
 }
 
-async function freeReapBonus(user,gamenum,increasecount)
+async function freeReapBonus(user, gamenum, increasecount)
 {
   //Activated when a bonus or divider is activated
   let reapspass = await db.ref(`game${gamenum}/special/freereaps/bonuspassed`).once("value");
@@ -461,7 +461,7 @@ async function freeReapBonus(user,gamenum,increasecount)
 
   if (rand < bonus) {
     datapass.set(0);
-    let content = await addFreeReap(user,gamenum);
+    let content = await addFreeReap(user, gamenum);
     return [true, content];
   } 
   else if(increasecount)
@@ -469,6 +469,7 @@ async function freeReapBonus(user,gamenum,increasecount)
     datapass.set(reapspass.val()+1);
     return [false];
   }
+
   return [false];
 }
 
@@ -519,7 +520,7 @@ async function bombBonus(gamenum,user) {
   }
 }
 
-async function reap(gamenum, userId, isfreereap){
+async function reap(res, gamenum, userId, isfreereap){
   if(reapingLocks.has(userId)){
     return res.status(429).json({error:"Reap already in progress" });
   }
@@ -535,7 +536,7 @@ async function reap(gamenum, userId, isfreereap){
       return res.status(400).json({error:"Game is not running"});
     }
 
-    if (data.winner !=="") {
+    if (data.winner != "") {
       return res.status(400).json({error:"Game has ended"});
     }
 
@@ -621,7 +622,6 @@ async function reap(gamenum, userId, isfreereap){
       }
     }
 
-
     const timeGainedSec = Math.round((timeGained / 1000) * 1000) / 1000;
     if (timeGainedSec < 10) {
       sniped = true
@@ -685,6 +685,10 @@ async function reap(gamenum, userId, isfreereap){
     leaderboard[finaluser].time = Math.round(
       (leaderboard[finaluser].time + timeGainedSec) * 1000
     ) / 1000;
+
+    if (!leaderboard[username]) {
+      leaderboard[username] = {time: 0, reapcount: 0};
+    }
     leaderboard[username].reapcount += 1;
 
     if (leaderboard[finaluser].time * 1000 >= data.endtime) {
@@ -722,7 +726,7 @@ async function reap(gamenum, userId, isfreereap){
 
 async function chatExists(chat) {
   if (!chat || typeof chat != "string") {
-    return res.status(400).json({ error: "Invalid chat room" });
+    return false;
   }
 
   if (chat == "lobby") {
@@ -793,7 +797,7 @@ async function validateGame(req, res, next) {
   }
 
   req.game = game;
-  return true;
+  return next();
 }
 
 //------------------ Catch-all 404 ------------------
@@ -821,11 +825,10 @@ app.get("/maintenance", (req, res) => {
 const publicPaths = [
   "",
   "/",
-   /^\/game\d+$/,
-   /^\/public\//,
-   "/healthz",
-   "/maintenance",
-   "/maintenancedata"
+  "/maintenance",
+  "/maintenance.html",
+  "/healthz",
+  "/maintenancedata"
 ];
 
 app.get("/healthz", (req, res) => {
@@ -842,6 +845,8 @@ app.use(async (req, res, next) => {
     const start = data.maintenancestart.seconds * 1000;
     const end = data.maintenanceend.seconds * 1000;
     const maintenanceActive = onMaintenance(start, end);
+
+    console.log(req.path)
     
     if (!maintenanceActive) {
       if (req.path == "/maintenance") {
@@ -920,7 +925,7 @@ app.post("/usefreereap", authenticateUser, validateGame, async (req, res) => {
   const userId = req.user.uid;
   const gameId = req.query.id;
   const user = await getUsernameCached(userId);
-  let success = await useFreeReap(user, gameId);
+  let success = await useFreeReap(res, user, gameId);
 
   if (success) {
     return res.status(200).json({message: "Free Reap used"});
@@ -1132,7 +1137,7 @@ app.get("/reaps", authenticateUser, validateGame, async (req, res) => {
 app.get("/lastuserreap", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   const id = req.user.uid;
-  const username = getUsernameCached(id)
+  const username = await getUsernameCached(id)
   try {
     const last = await loadLastUserReaps(gamenum,username);
     res.json(last);
@@ -1155,7 +1160,7 @@ app.post("/reap", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   const userId = req.user.uid;
 
-  return res.json(reap(gamenum, userId, false)); //3rd one means no freereap
+  return res.json(reap(res, gamenum, userId, false)); //3rd one means no freereap
 });
 
 app.get("/gamedata", authenticateUser, validateGame, async (req, res) => {
@@ -1195,7 +1200,7 @@ app.get("/getpolls", authenticateUser, async(req, res) => {
     };
   });
 
-  let running = {};
+  let running = [];
   for(let i = 0;i < polls.length; i++) {
     let start = polls[i].pollstart.seconds * 1000
     let end = polls[i].pollend.seconds * 1000
