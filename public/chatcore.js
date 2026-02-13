@@ -19,8 +19,9 @@ let allLoaded = false;
 let typing = false;
 let start = null;
 let keycount = 0;
+let chatroom = null;
 
-async function loadMessages(limit,user) {
+async function loadMessages(limit, user) {
     if (loading || allLoaded) {
         return [];
     }
@@ -28,7 +29,7 @@ async function loadMessages(limit,user) {
     loading = true;
     const idToken = await user.getIdToken();
     const data = {
-        url: window.location.href,
+        chat: chatroom,
         limit: limit,
         before: lastTimestamp
     };
@@ -91,7 +92,7 @@ async function sendMessage(user) {
             message,
             keycount,
             elapsed,
-            url: window.location.href,
+            chat: chatroom,
         };
 
         const res = await fetch(link + "sendchatmessage", {
@@ -166,12 +167,13 @@ document.addEventListener("DOMContentLoaded", async() => {
     chatHeader.style.padding = "10px";
     chatHeader.style.borderBottom = "1.5px solid #ccc";
     const headerText = document.createElement("h1");
-    let cr = getChat();
-    if(cr.substring(0,4) == "game"){
-        headerText.innerHTML = "Game " + cr.slice(4) + " Chat";
+
+    if(chatroom.substring(0, 4) == "game"){
+        headerText.innerHTML = "Game " + chatroom.slice(4) + " Chat";
     }else{
-        headerText.innerHTML = cr.charAt(0).toUpperCase() + cr.slice(1) + " Chat";
+        headerText.innerHTML = chatroom.charAt(0).toUpperCase() + chatroom.slice(1) + " Chat";
     }
+
     headerText.style.textAlign = "center";
     headerText.style.fontSize = "20px";
     chatHeader.appendChild(headerText);
