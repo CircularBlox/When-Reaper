@@ -196,7 +196,7 @@ async function pageLoad() {
 document.addEventListener("DOMContentLoaded", async () => {
   user = await checkAuthAndRedirect();
 
-  const me = await fetchJSON("/me");
+  const me = await fetchJSON("me");
   username = me.username;
 
   await pageLoad();

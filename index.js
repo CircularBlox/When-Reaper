@@ -806,7 +806,7 @@ async function getMaintenanceData() {
   return { start: startTimestamp, end: endTimestamp};
 }
 
-function onmaintenance(start, end) {
+function onMaintenance(start, end) {
   return (Date.now() > start && Date.now() < end);
 }
 
@@ -824,8 +824,6 @@ const publicPaths = [
    "/maintenancedata"
 ];
 
-app.use(express.static(path.join(dirname, "public")));
-
 app.get("/healthz", (req, res) => {
   return res.status(200).send("OK");
 });
@@ -839,43 +837,32 @@ app.use(async (req, res, next) => {
 
     const start = data.maintenancestart.seconds * 1000;
     const end = data.maintenanceend.seconds * 1000;
+    const maintenanceActive = onMaintenance(start, end)
+    
+    if(!maintenanceActive) return next();
 
-    if (!onmaintenance(start, end)) {
-      //Not in maintenance
-      if (req.path == "/maintenance") {
-        return res.redirect("/");
-      }
-      return next();
-    }
+    if (req.path == "/healthz" || req.path == "/maintenancedata") return next();
 
-    //Allow health + maintenance data always
-    if (req.path == "/healthz" || req.path == "/maintenancedata") {
-      return next();
-    }
-
-    //Admin bypass
     const adminPassword = req.query.admin_password || req.headers["x-admin-password"];
     const correctPassword = process.env.ADMINPASSWORD;
 
-    if (adminPassword && correctPassword && adminPassword == correctPassword) {
-      return next();
-    }
+    if (adminPassword && correctPassword && adminPassword == correctPassword) return next();
 
-    if (req.method != "GET") {
-      return res.status(503).json({ error: "Server under maintenance." });
-    }
-
-    if (req.path != "/maintenance") {
+    if (req.method == "GET" || req.method == "POST") {
+      if (req.path == "/maintenance") return next();
       return res.redirect("/maintenance");
     }
 
-    return next();
-
+    return res.status(503).json({ error: "Server under maintenance." });
+    
   } catch (err) {
-    console.error(" Maintenance middleware error:", err);
+    console.error("Maintenance middleware error:", err);
     return res.status(500).send("Server error");
   }
 });
+
+
+app.use(express.static(path.join(dirname, "public")));
 
 // ------------------ API Routes ------------------
 app.get("/", (req, res) => {
