@@ -1091,7 +1091,7 @@ app.get("/leaderboard", authenticateUser, validateGame, async (req, res) => {
     res.json(leaderboard);
   } catch (err) {
     console.error(err);
-    res.status(500).json({error:"Internal servererror" });
+    res.status(500).json({error:"Internal server error" });
   }
 });
 

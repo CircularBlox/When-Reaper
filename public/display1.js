@@ -113,11 +113,24 @@ function mostrecentreapdisplay() {
 }
 
 async function reaped() {
-  const response = await postJSON("/reap?id=" + gamenum);
+  const data = await postJSON("/reap?id=" + gamenum);
 
-  if (response.error) {
-    alert(response.error);
+  if (!response.ok) {
+    alert(data.error || "Error during reaping");
     return;
+  } else {
+    const index = Object.keys(reaps).length + 1;
+
+    reaps[index] = msgData.reap;
+    const user = msgData.reap.user;
+    userlastreaps[user] = msgData.reap.timestamp;
+
+    displayCooldown(Date.now());
+    mostrecentreapdisplay();
+  }
+
+  if (data.reap.h && !document.getElementById("bomb-container")) {
+    inject(data.reap.h,"recentreaps", "afterend")
   }
 
   reaps.unshift(response.reap);
@@ -125,20 +138,55 @@ async function reaped() {
   mostrecentreapdisplay();
 }
 
-function timetoseconds(ms) {
-  let s = Math.floor(ms / 1000);
-  let m = Math.floor(s / 60);
-  let h = Math.floor(m / 60);
-  let d = Math.floor(h / 24);
+function displayTime(ms){
+  document.getElementById("timer").innerHTML = timetoseconds(getTimeFromUnix(ms));
+}
 
-  s %= 60;
-  m %= 60;
-  h %= 24;
+function getTimeFromUnix(ms){
+  let time = ms - data.starttime;
+  if (reaps && Object.keys(reaps).length > 0){
+    const [_, lastreap] = reaps[0];
+    time = ms - lastreap.timestamp;
+  }
+  return time;
+}
 
-  if (d > 0) return `${d}d ${h}h ${m}m ${s}s`;
-  if (h > 0) return `${h}h ${m}m ${s}s`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
+function displayCooldown(ms){
+  let cooldownleft = data.cooldown + (userlastreaps[username] || 0) - Date.now();
+  document.getElementById("cd").innerHTML = "Cooldown: " + timetoseconds(cooldownleft) + " left";
+}
+
+function calcTime(){
+  return data.starttime - Date.now();
+}
+
+function timetoseconds(milliseconds){
+  let seconds = Math.floor(milliseconds / 1000);
+  let minutes = Math.floor(seconds / 60);
+  let hours = Math.floor(minutes / 60);
+  let days = Math.floor(hours / 24);
+  seconds %= 60;
+  minutes %= 60;
+  hours %= 24;
+  if (days > 0){
+    return (
+      days +
+      " days, " +
+      hours +
+      " hours, " +
+      minutes +
+      " minutes, " +
+      seconds +
+      " seconds"
+    );
+  }
+  if (hours > 0){
+    return hours + " hours, " + minutes + " minutes, " + seconds + " seconds";
+  }
+  if (minutes > 0){
+    return minutes + " minutes, " + seconds + " seconds";
+  }
+  return seconds + " seconds";
 }
 
 function setupSocket() {
@@ -192,32 +240,75 @@ async function pageLoad() {
   }
 }
 
-
 document.addEventListener("DOMContentLoaded", async () => {
   user = await checkAuthAndRedirect();
 
   const me = await fetchJSON("me");
   username = me.username;
 
+  document.getElementById("desc").innerHTML = data.description;
+
   await pageLoad();
   setupSocket();
 
-  document.getElementById("desc").innerHTML = data.description;
-
-  document.getElementById("reapbutton").addEventListener("click", (e) => {
-      if (!e.isTrusted) return;
+  document.addEventListener("click", async (e) => {
+    if (e.target && e.target.id == "bomb-use") {
+      const response = await fetchJSON("/usebomb?id=" + gamenum)
+  
+      if(response.ok){
+        const el = document.getElementById("bomb-count");
+        let val = parseInt(el.textContent);
+  
+        if (!isNaN(val) && val > 0) {
+          el.textContent = val - 1;
+          if (val - 1 <= 0) {
+            document.getElementById("bomb-container").remove();
+          }
+        }
+  
+      } else {
+        const err = await response.json();
+        alert(err.message || "Failed to use bomb.");
+      }
+    }
+  
+    if(e.target && e.target.id == "reapbutton"){
+      //if (!e.isTrusted) return;
       reaped();
-    });
+    }
+  });
 
-  setInterval(() => {
-    if (data.winner && !data.gamerunning && !document.getElementById("winscreen")) {
-      const div = document.createElement("div");
-      div.id = "winscreen";
-      div.innerHTML = `
-        <h2>${data.winner} has won Game ${gamenum} of When Reaper.</h2>
-        <p>See you next time.</p>
-      `;
-      document.body.appendChild(div);
+  const bd = await fetchJSON("/gb", gamenum, user);
+  if (bd) {
+    inject(bd,"recentreaps","afterend");
+  }
+
+  setInterval(async function() {
+    const now = Date.now();
+    if (data.winner != "" && !data.gamerunning) {
+      const finalUser = data.winner;
+      if (!document.getElementById("winscreen")) {
+        inject(`<div id="winscreen"><h2>${finalUser} has won Game ${gamenum.substring(4)} of When Reaper.</h2><p style="font-size:16px">See you next time (in an alternate universe)!</p></div>`,"desc","afterend");
+        document.getElementById("game").remove();
+        document.getElementById("wait").remove();
+      }
+    } else {
+      if (data.starttime > now) {
+        const res = "Game starts in " + timetoseconds(data.starttime-now);
+        document.getElementById("timeleft").innerHTML = res;
+      } else {
+        document.getElementById("wait").style.display = "none";
+        document.getElementById("game").style.display = "block";
+        displayTime(now);
+        if (now - (userlastreaps[username] || 0) < data.cooldown) {
+          document.getElementById("reapstuff").style.display = "none";
+          document.getElementById("cooldown").style.display = "block";
+          displayCooldown(now);
+        } else {
+          document.getElementById("reapstuff").style.display = "block";
+          document.getElementById("cooldown").style.display = "none";
+        }
+      }
     }
   }, 1000);
 });
