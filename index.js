@@ -837,8 +837,9 @@ app.use(async (req, res, next) => {
 
     const adminPassword = req.query.admin_password;
     console.log(adminPassword)
-    console.log('h')
+    console.log(req.path)
     console.log(process.env.ADMINPASSWORD)
+    console.log("")
     if (adminPassword && process.env.ADMINPASSWORD && adminPassword == process.env.ADMINPASSWORD) return next();
 
     const start = data.maintenancestart.seconds * 1000;
