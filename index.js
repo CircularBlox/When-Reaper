@@ -511,7 +511,7 @@ async function bombBonus(gamenum,user) {
   }
 }
 
-async function reap(gamenum,userId,isfreereap){
+async function reap(gamenum, userId, isfreereap){
   if(reapingLocks.has(userId)){
     return res.status(429).json({error:"Reap already in progress" });
   }
@@ -1024,7 +1024,7 @@ app.get("/game", (req, res) => {
   const gameid = req.query.id;
 
   if (!gameid) {
-    return res.status(400).send("Missing game id");
+    return res.status(400).send("Missing or invalid game id");
   }
 
   res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
@@ -1091,8 +1091,13 @@ app.post("/game:gameid/reap", authenticateToken, async (req, res) => {
   return res.json(reap(gamenum, userId, false)); //3rd one means no freereap
 });
 
-app.get("/:gameid/gamedata", async (req, res) => {
-  const gamenum = req.params.gameid.replace("game", "");
+app.get("/gamedata", async (req, res) => {
+  const gamenum = req.query.id;
+
+  if (!gamenum) {
+    return res.status(400).send("Missing or invalid game id");
+  }
+
   try {
     const currentTime = Date.now();
     let data = await loadData(gamenum);

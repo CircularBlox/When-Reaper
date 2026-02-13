@@ -10,7 +10,7 @@ const gameStr = "game" + toString(gamenum);
 
 async function fetchJSON(path) {
   const idToken = await user.getIdToken();
-  let res = await fetch(link, path, {
+  let res = await fetch(link + path, {
     headers: {
       Authorization: `Bearer ${idToken}`,
     },
@@ -84,9 +84,9 @@ function inject(c, q, t) {
 }
 
 async function pageLoad() {
-  [data,leaderboard] = await Promise.all([
-    fetchJSON("/gamedata", user + gameStr),
-    fetchJSON("/leaderboard", user + gameStr)
+  [data, leaderboard] = await Promise.all([
+    fetchJSON("/gamedata" + "?id=" + gamenum),
+    fetchJSON("/leaderboard" + "?id=" + gamenum)
   ]);
   makeLeaderboard();
 }

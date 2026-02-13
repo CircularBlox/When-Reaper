@@ -2,21 +2,15 @@ import {checkAuthAndRedirect} from "./authcheck.js";
 const link = "https://reaperclone.onrender.com/";
 let cansend = true
 
-function getChat(){
-    let curlink = window.location.href;
-    const split = curlink.split("/");
+function getChat() {
+    const url = new URL(window.location.href);
+    const gameId = url.searchParams.get("id");
 
-    if (split[split.length - 1] == "") {
-      split.pop();
+    if (gameId) {
+        return "game" + gameId;
     }
 
-    let chat = "";
-    if (split[split.length - 1].includes(".com")) {
-      chat = "lobby";
-    } else {
-      chat = split[split.length - 1];
-    }
-    return chat;
+    return "lobby";
 }
 
 let lastTimestamp = null;
