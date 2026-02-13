@@ -814,6 +814,10 @@ app.get("/maintenancedata", async (req, res) => {
   return res.json(await getMaintenanceData());
 });
 
+app.get("/maintenance", (req, res) => {
+  res.sendFile(path.join(dirname, "public", "maintenance.html"));
+});
+
 const publicPaths = [
   "",
   "/",
@@ -866,16 +870,11 @@ app.use(async (req, res, next) => {
   }
 });
 
-
 app.use(express.static(path.join(dirname, "public")));
 
 // ------------------ API Routes ------------------
 app.get("/", (req, res) => {
   res.sendFile(path.join(dirname,"public", "lobby.html"));
-});
-
-app.get("/maintenance", (req, res) => {
-  res.sendFile(path.join(dirname, "public", "maintenance.html"));
 });
 
 app.get("/login", (req, res) => {
