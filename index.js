@@ -1216,6 +1216,7 @@ async function initializeGameCache() {
 
   for (const game of allGames) {
     storedGames[game.name] = {
+      name: gameKey,
       starttime: game.starttime,
       gamerunning: game.running,
       description: game.description,
