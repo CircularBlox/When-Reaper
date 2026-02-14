@@ -1,4 +1,5 @@
 //~/Documents/GitHub/When-Reaper
+//ONLY ONE GAME AT A TIME - due to websocket
 
 import express from "express";
 import http from "http";
@@ -20,6 +21,8 @@ import { start } from "repl";
 const algorithm = "aes-256-cbc";
 const secretKey = "790fca27d97163865522a306cd29a364b32f8a138e42b373992940fdbfd6bd08"
 const ivLength = 16;
+
+let storedGames = {};
 
 function encrypt(text) {
   const iv = crypto.randomBytes(ivLength);
@@ -90,12 +93,14 @@ function broadcast(obj) {
   });
 }
 
-async function getUsernameCached(userId){
-  if(usernameCache.has(userId)){
+async function getUsernameCached(userId) {
+  if (usernameCache.has(userId)) {
     return usernameCache.get(userId);
   }
-  const userdoc = await firestore.collection("users").doc(userId).get();
-  const userData = userdoc.data();
+
+  const userDoc = await firestore.collection("users").doc(userId).get();
+  const userData = userDoc.data();
+
   if (!userData) throw new Error("User not found");
   usernameCache.set(userId, userData.username);
   return userData.username;
@@ -209,6 +214,11 @@ async function getIdToken(username) {
 
 async function getGames() {
   const now = Date.now();
+
+  if (Object.keys(storedGames).length > 0) {
+    return storedGames;
+  }
+
   const snapshot = await db.ref().once("value");
 
   const games = snapshot.val();
@@ -370,7 +380,7 @@ async function useFreeReap(res, user, gamenum) {
 
   if (count > 0) {
     //Reap
-    let info = reap(res, gamenum,user.uid, true);
+    await reap(res, gamenum,user.uid, true);
     await ref.transaction((current) => {
       return (current || 0) - 1;
     });
@@ -485,12 +495,14 @@ async function bombBonus(gamenum,user) {
 }
 
 async function reap(res, gamenum, userId, isfreereap){
+  //Cooldown stuff
   if(reapingLocks.has(userId)){
     return res.status(429).json({error:"Reap already in progress" });
   }
 
   reapingLocks.add(userId);
 
+  //Actual reap
   try {
     const username = await getUsernameCached(userId);
     const data = await loadData(gamenum);
@@ -547,6 +559,7 @@ async function reap(res, gamenum, userId, isfreereap){
 
       await db.ref(`game${gamenum}/special/bombs/activated/${oldest.key}`).remove();
       console.log("Removed bomb activated by", oldest.user);
+
     }else{
       const rawbonuses = await getBonuses();
       const rawdividers = await getDivisors();
@@ -599,20 +612,11 @@ async function reap(res, gamenum, userId, isfreereap){
       }
     }
 
-    if (endbonus != 1) {
-      let freereap = await freeReapBonus(gamenum, username, true);
-      
-      if(freereap[0]) {
-        console.log("FREE REAP GIVEN TO " + username)
-        free = true
-      }
-
-    } else {
-      let freereap = await freeReapBonus(gamenum, username, false); //No multi or divider
-      if (freereap[0]) {
-        console.log("FREE REAP GIVEN TO " + username)
-        free = true
-      }
+    let freereap = await freeReapBonus(gamenum, username, endbonus != 1);
+    
+    if(freereap[0]) {
+      console.log("FREE REAP GIVEN TO " + username)
+      free = true
     }
 
     const reapNumber = Object.keys(reaps).length + 1;
@@ -674,7 +678,7 @@ async function reap(res, gamenum, userId, isfreereap){
 
     return {
       success: true,
-      message:"Reap successful",
+      message: "Reap successful",
       reap: reapEntry2,
       cooldown: data.cooldown,
       leaderboard,
@@ -756,7 +760,7 @@ async function validateGame(req, res, next) {
     return res.status(404).json({ error: "Invalid game." });
   }
 
-  if (!game.running) {
+  if (!game.gamerunning) {
     return res.status(400).json({ error: "Game is not running." });
   }
 
@@ -1050,14 +1054,27 @@ app.post("/registeruser", authenticateUser, async(req, res) => {
 });
 
 //Actual game fetching
-app.get("/game", (req, res) => {
+app.get("/game", async (req, res) => {
   const gameid = req.query.id;
 
   if (!gameid) {
     return res.status(400).send("Missing or invalid game id");
   }
 
-  res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
+  let game = await loadData(gameid);
+  if (!game) {
+    res.status(400).send("Missing or invalid game id");
+  }
+
+  if (Date.now() > game.starttime && (!game.winner || game.winner == "")) { //Running
+    res.sendFile(path.join(dirname, "public", "gamepage" + gameid + ".html"));
+
+  } else if (Date.now() < game.starttime) { //Not started
+    res.sendFile(path.join(dirname, "public", "pregame" + gameid + ".html"));
+    
+  } else if (Date.now() > game.starttime && (game.winner && game.winner != "")) {
+    //Game complete
+  }
 });
 
 app.get("/leaderboard", authenticateUser, async (req, res) => {
@@ -1096,13 +1113,14 @@ app.get("/reaps", authenticateUser, validateGame, async (req, res) => {
 app.get("/lastuserreap", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   const id = req.user.uid;
-  const username = await getUsernameCached(id)
+  const username = await getUsernameCached(id);
+  
   try {
-    const last = await loadLastUserReaps(gamenum,username);
+    const last = await loadLastUserReaps(gamenum, username);
     res.json(last);
   } catch (err) {
     console.error(err);
-    res.status(500).json({error:"Internal servererror" });
+    res.status(500).json({error:"Internal server error" });
   }
 });
 
@@ -1119,7 +1137,9 @@ app.post("/reap", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   const userId = req.user.uid;
 
-  return res.json(reap(res, gamenum, userId, false)); //3rd one means no freereap
+  const response = await reap(res, gamenum, userId, false);
+
+  return res.json(response); //3rd one means no freereap
 });
 
 app.get("/gamedata", authenticateUser, async (req, res) => {
@@ -1183,9 +1203,97 @@ app.use((req, res) => {
   return res.status(404).send("Not Found");
 });
 
+//Cache upcoming games
+async function initializeGameCache() {
+  const allGames = await getGames();
+
+  for (const game of allGames) {
+    storedGames[game.name] = {
+      starttime: game.starttime,
+      gamerunning: game.running,
+      description: game.description,
+      winner: game.winner,
+    };
+  }
+
+  console.log(`Initialized ${Object.keys(storedGames).length} games`);
+}
+
+const gamesRef = db.ref();
+
+gamesRef.on("child_changed", async (snapshot) => {
+  const gameKey = snapshot.key;
+  const data = snapshot.val().gamedata;
+
+  if (!data) return;
+
+  storedGames[gameKey] = {
+    starttime: data.starttime,
+    gamerunning: data.gamerunning,
+    winner: data.winner,
+    description: data.description
+  };
+
+  await checkAndStartGame(gameKey, storedGames[gameKey]);
+});
+
+gamesRef.on("child_added", snapshot => {
+  const gameKey = snapshot.key;
+  const data = snapshot.val().gamedata;
+  if (!data) return;
+
+  storedGames[gameKey] = {
+    starttime: data.starttime,
+    gamerunning: data.gamerunning,
+    winner: data.winner,
+    description: data.description
+  };
+
+  checkAndStartGame(gameKey, storedGames[gameKey]);
+});
+
+async function checkAndStartGame(gameKey, gameData) {
+  const now = Date.now();
+
+  if (gameData.winner == "" && !gameData.gamerunning && now >= gameData.starttime) {
+    await saveData(gameKey, { gamerunning: true }).then(() => {
+
+      storedGames[gameKey].gamerunning = true;
+      console.log(`Started ${gameKey}`);
+      //broadcast({ type: "gamestart", game: gameKey });
+
+    }).catch(err => console.error(err));
+  }
+}
+
+//Interval
+async function autoStartGames() {
+  try {
+    const allGames = await getGames();
+
+    for (const game of allGames) {
+      const gameKey = "game" + game.name;
+      const cached = storedGames[gameKey];
+
+      if(!cached || cached.starttime || cached.gamerunning || cached.winner) continue;
+
+      await checkAndStartGame(gameKey, storedGames[gameKey]);
+    }
+  } catch (err) {
+    console.error("[AUTO START ERROR]", err);
+  }
+}
+
 // ------------------ Start Server ------------------ 
 server.listen(PORT, () => {
   console.log(`Reaper backend running on port ${PORT}`);
+
+  initializeGameCache();
+  console.log("Games: ");
+  console.log(storedGames);
+  autoStartGames();
+
+  setInterval(autoStartGames, 5000);
 
   /*replaceReaps("aiden0626","yaxuan","game1").then(() => {
     console.log("✅ replaceReaps done");

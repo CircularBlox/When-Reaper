@@ -92,7 +92,7 @@ function makeLeaderboard() {
 }
 
 function mostrecentreapdisplay() {
-  if (!reaps || reaps.length === 0) return;
+  if (!reaps || reaps.length == 0) return;
 
   for (let i = 0; i < Math.min(reaps.length, 10); i++) {
     const reap = reaps[i];
@@ -160,10 +160,6 @@ function displayCooldown(ms){
   document.getElementById("cd").innerHTML = "Cooldown: " + timetoseconds(cooldownleft) + " left";
 }
 
-function calcTime(){
-  return data.starttime - Date.now();
-}
-
 function timetoseconds(milliseconds){
   let seconds = Math.floor(milliseconds / 1000);
   let minutes = Math.floor(seconds / 60);
@@ -210,6 +206,7 @@ function setupSocket() {
     if (msg.type == "win") {
       data.winner = msg.winner;
       data.gamerunning = false;
+      location.reload();
     }
   });
 
@@ -227,25 +224,23 @@ async function pageLoad() {
     fetchJSON("leaderboard?id=" + gamenum),
   ]);
 
-  if (data.starttime < Date.now()) {
-    const [reapData, lastReap] = await Promise.all([
-      fetchJSON("reaps?id=" + gamenum),
-      fetchJSON("lastuserreap?id=" + gamenum),
-    ]);
+  const [reapData, lastReap] = await Promise.all([
+    fetchJSON("reaps?id=" + gamenum),
+    fetchJSON("lastuserreap?id=" + gamenum),
+  ]);
 
-    reaps = Object.values(reapData || {}).sort(
-      (a, b) => b.timestamp - a.timestamp
-    );
+  reaps = Object.values(reapData || {}).sort(
+    (a, b) => b.timestamp - a.timestamp
+  );
 
-    userlastreaps = lastReap || 0;
+  userlastreaps = lastReap || 0;
 
-    makeLeaderboard();
-    mostrecentreapdisplay();
-    
-    const bd = await fetchJSON("gb", gamenum, user);
-    if (bd) {
-      inject(bd,"recentreaps","afterend");
-    }
+  makeLeaderboard();
+  mostrecentreapdisplay();
+  
+  const bd = await fetchJSON("gb", gamenum, user);
+  if (bd) {
+    inject(bd,"recentreaps","afterend");
   }
 }
 
@@ -288,31 +283,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   setInterval(async function() {
-    const now = Date.now();
-    if (data.winner != "" && !data.gamerunning) {
-      const finalUser = data.winner;
-      if (!document.getElementById("winscreen")) {
-        inject(`<div id="winscreen"><h2>${finalUser} has won Game ${gamenum.substring(4)} of When Reaper.</h2><p style="font-size:16px">See you next time (in an alternate universe)!</p></div>`,"desc","afterend");
-        document.getElementById("game").remove();
-        document.getElementById("wait").remove();
-      }
-    } else {
-      if (data.starttime > now) {
-        const res = "Game starts in " + timetoseconds(calcTime());
-        document.getElementById("timeleft").innerHTML = res;
+      const now = Date.now();
+      displayTime(now);
+      if (now - (userlastreaps[username] || 0) < data.cooldown) {
+        document.getElementById("reapstuff").style.display = "none";
+        document.getElementById("cooldown").style.display = "block";
+        displayCooldown(now);
       } else {
-        document.getElementById("wait").style.display = "none";
-        document.getElementById("game").style.display = "block";
-        displayTime(now);
-        if (now - (userlastreaps[username] || 0) < data.cooldown) {
-          document.getElementById("reapstuff").style.display = "none";
-          document.getElementById("cooldown").style.display = "block";
-          displayCooldown(now);
-        } else {
-          document.getElementById("reapstuff").style.display = "block";
-          document.getElementById("cooldown").style.display = "none";
-        }
+        document.getElementById("reapstuff").style.display = "block";
+        document.getElementById("cooldown").style.display = "none";
       }
-    }
-  }, 1000);
+    }, 1000);
 });

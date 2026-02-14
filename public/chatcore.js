@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", async() => {
 
     ws.addEventListener("message", (event) => {
         const data = JSON.parse(event.data);
-        if (data.type === "chatmessage") {
+        if (data.type == "chatmessage") {
             if(data.chat == chatroom){
                 const {username, message} = data.message;
                 addMessage(username, message);
