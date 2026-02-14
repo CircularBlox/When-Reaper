@@ -1291,13 +1291,13 @@ async function autoStartGames() {
 }
 
 // ------------------ Start Server ------------------ 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
   console.log(`Reaper backend running on port ${PORT}`);
 
-  initializeGameCache();
+  await initializeGameCache();
   console.log("Games: ");
-  console.log(storedGames);
-  autoStartGames();
+  console.log(await getGames());
+  await autoStartGames();
 
   setInterval(autoStartGames, 5000);
 
