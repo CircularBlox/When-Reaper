@@ -430,11 +430,11 @@ async function addFreeReap(user, gamenum) {
 async function freeReapBonus(user, gamenum, increasecount)
 {
   //Activated when a bonus or divider is activated
-  let reapspass = await db.ref(`game${gamenum}/special/freereaps/bonuspassed`).once("value");
-  let rate = await db.ref(`game${gamenum}/special/freereaps/rate`).once("value");
+  let reapsnap = await db.ref(`game${gamenum}/special/freereaps/bonuspassed`).once("value");
+  let ratesnap = await db.ref(`game${gamenum}/special/freereaps/rate`).once("value");
 
-  reapspass = reapspass.val();
-  rate = rate.val();
+  let reapspass = reapsnap.val();
+  let rate = ratesnap.val();
 
   let bonus = rate + (rate * (Math.log(rate * (reapspass + 1))));
   const rand = Math.random() * 100;
@@ -446,7 +446,7 @@ async function freeReapBonus(user, gamenum, increasecount)
   } 
   else if(increasecount)
   {
-    datapass.set(reapspass.val()+1);
+    datapass.set(reapspass.val() + 1);
     return [false];
   }
 
@@ -1212,6 +1212,7 @@ app.use((req, res) => {
 //Cache upcoming games
 async function initializeGameCache() {
   const allGames = await getGames();
+  console.log(allGames);
 
   for (const game of allGames) {
     storedGames[game.name] = {
@@ -1234,6 +1235,7 @@ gamesRef.on("child_changed", async (snapshot) => {
   if (!data) return;
 
   storedGames[gameKey] = {
+    name: gameKey,
     starttime: data.starttime,
     gamerunning: data.gamerunning,
     winner: data.winner,
@@ -1249,6 +1251,7 @@ gamesRef.on("child_added", snapshot => {
   if (!data) return;
 
   storedGames[gameKey] = {
+    name: gameKey,
     starttime: data.starttime,
     gamerunning: data.gamerunning,
     winner: data.winner,
@@ -1278,10 +1281,10 @@ async function autoStartGames() {
     const allGames = await getGames();
 
     for (const game of allGames) {
-      const gameKey = "game" + game.name;
+      const gameKey = game.name;
       const cached = storedGames[gameKey];
 
-      if(!cached || cached.starttime || cached.gamerunning || cached.winner) continue;
+      if (cached == undefined || cached.starttime == undefined || cached.gamerunning == undefined || cached.winner == undefined) continue;
 
       await checkAndStartGame(gameKey, storedGames[gameKey]);
     }
