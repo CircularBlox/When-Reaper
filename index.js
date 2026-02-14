@@ -216,7 +216,13 @@ async function getGames() {
   const now = Date.now();
 
   if (Object.keys(storedGames).length > 0) {
-    return storedGames;
+    return Object.values(storedGames).map(game => ({
+      name: game.name,
+      running: game.gamerunning,
+      description: game.description,
+      starttime: game.starttime,
+      winner: game.winner
+    }));
   }
 
   const snapshot = await db.ref().once("value");
@@ -1071,7 +1077,7 @@ app.get("/game", async (req, res) => {
 
   } else if (Date.now() < game.starttime) { //Not started
     res.sendFile(path.join(dirname, "public", "pregame" + gameid + ".html"));
-    
+
   } else if (Date.now() > game.starttime && (game.winner && game.winner != "")) {
     //Game complete
   }
