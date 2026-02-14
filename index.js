@@ -307,7 +307,7 @@ async function loadData(gamenum) {
   return snapshot.exists() ? snapshot.val() : null;
 }
 
-async function saveData(gamenum, data) {
+async function saveData(gamenum, data) { //Only for a gamedata
   await db.ref(`game${gamenum}/gamedata`).update(data);
 }
 
@@ -510,6 +510,7 @@ async function reap(res, gamenum, userId, isfreereap){
 
   //Actual reap
   try {
+    //Some checks
     const username = await getUsernameCached(userId);
     const data = await loadData(gamenum);
     const now = Date.now();
@@ -522,6 +523,7 @@ async function reap(res, gamenum, userId, isfreereap){
       return res.status(400).json({error:"Game has ended"});
     }
 
+    //Variables/Cooldown
     let lastUserReap = await loadLastUserReaps(gamenum,username);
     let reaps = await loadReaps(gamenum);
     let leaderboard = await loadLeaderboard(gamenum);
@@ -534,11 +536,12 @@ async function reap(res, gamenum, userId, isfreereap){
       }
     }
 
+    //Can reap, calculations
     const reapTimestamps = Object.values(reaps).map((r) => r.timestamp);
     const lastReapTimestamp =
       reapTimestamps.length > 0 ? Math.max(...reapTimestamps) : data.starttime;
 
-    let timeGained = now - lastReapTimestamp;
+    let timeGained = now - lastReapTimestamp; //Raw Time
 
     let text = "";
     let finaluser = username;
@@ -621,8 +624,8 @@ async function reap(res, gamenum, userId, isfreereap){
     let freereap = await freeReapBonus(gamenum, username, endbonus != 1);
     
     if(freereap[0]) {
-      console.log("FREE REAP GIVEN TO " + username)
-      free = true
+      console.log("FREE REAP GIVEN TO " + username);
+      free = true;
     }
 
     const reapNumber = Object.keys(reaps).length + 1;
