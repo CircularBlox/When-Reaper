@@ -1233,7 +1233,7 @@ async function initializeGameCache() {
 const gamesRef = db.ref();
 
 gamesRef.on("child_changed", async (snapshot) => {
-  const gameKey = snapshot.key;
+  const gameKey = snapshot.key.substring(4);
   const data = snapshot.val().gamedata;
 
   if (!data) return;
