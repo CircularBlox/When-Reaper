@@ -500,10 +500,10 @@ async function bombBonus(gamenum,user) {
   }
 }
 
-async function reap(res, gamenum, userId, isfreereap){
+async function reap(gamenum, userId, isfreereap){
   //Cooldown stuff
   if(reapingLocks.has(userId)){
-    return res.status(429).json({error:"Reap already in progress" });
+    return { error: "Reap in progress", status: 429 };
   }
 
   reapingLocks.add(userId);
@@ -516,15 +516,15 @@ async function reap(res, gamenum, userId, isfreereap){
     const now = Date.now();
 
     if (!data || !data.gamerunning || now < data.starttime) {
-      return res.status(400).json({error:"Game is not running"});
+      return { error: "Game is not running", status: 400 };
     }
 
     if (data.winner != "") {
-      return res.status(400).json({error:"Game has ended"});
+      return { error: "Game has ended", status: 400 };
     }
 
     //Variables/Cooldown
-    let lastUserReap = await loadLastUserReaps(gamenum,username);
+    let lastUserReap = await loadLastUserReaps(gamenum, username);
     let reaps = await loadReaps(gamenum);
     let leaderboard = await loadLeaderboard(gamenum);
 
@@ -532,7 +532,7 @@ async function reap(res, gamenum, userId, isfreereap){
     if(!isfreereap){
       if (now - userLastReap < data.cooldown) {
         const waitTime = data.cooldown - (now - userLastReap);
-        return res.status(429).json({error: `Cooldown active. Wait ${waitTime} ms` });
+        return { error: "Cooldown active", status: 429 };
       }
     }
 
@@ -695,7 +695,7 @@ async function reap(res, gamenum, userId, isfreereap){
 
   } catch (err){
     console.error("[REAP error]", err);
-    return res.status(500).json({error: "Internal server error"});
+    return { error: "Internal server error", status: 500 };
   } finally {
     reapingLocks.delete(userId);
   }
@@ -1146,9 +1146,13 @@ app.post("/reap", authenticateUser, validateGame, async (req, res) => {
   const gamenum = req.query.id;
   const userId = req.user.uid;
 
-  const response = await reap(res, gamenum, userId, false);
+  const response = await reap(gamenum, userId, false); //3rd means no free
 
-  return res.json(response); //3rd one means no freereap
+  if (response.error) {
+    return res.status(response.status || 400).json({error: response.error});
+  }
+
+  return res.json(response);
 });
 
 app.get("/gamedata", authenticateUser, async (req, res) => {

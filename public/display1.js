@@ -116,10 +116,10 @@ function inject(c,q,t){
 }
 
 async function reaped() {
-  const data = await postJSON("reap?id=" + gamenum);
+  const msgData = await postJSON("reap?id=" + gamenum);
 
-  if (!data.ok) {
-    alert(data.error || "Error during reaping");
+  if (!msgData.ok) {
+    alert(msgData.error || "Error during reaping");
     return;
   } else {
     const index = Object.keys(reaps).length + 1;
@@ -154,9 +154,12 @@ function getTimeFromUnix(ms){
   return time;
 }
 
-function displayCooldown(ms){
-  let cooldownleft = data.cooldown + (userlastreaps[username] || 0) - Date.now();
-  document.getElementById("cd").innerHTML = "Cooldown: " + timetoseconds(cooldownleft) + " left";
+function getCooldown(){
+  return data.cooldown + (userlastreaps[username] || 0) - Date.now();
+}
+
+function displayCooldown(){
+  document.getElementById("cd").innerHTML = "Cooldown: " + timetoseconds(getCooldown()) + " left";
 }
 
 function timetoseconds(milliseconds){
@@ -284,7 +287,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   setInterval(async function() {
       const now = Date.now();
       displayTime(now);
-      if (now - (userlastreaps[username] || 0) < data.cooldown) {
+
+      if (getCooldown() > 0) {
         document.getElementById("reapstuff").style.display = "none";
         document.getElementById("cooldown").style.display = "block";
         displayCooldown(now);
