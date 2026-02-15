@@ -118,7 +118,7 @@ function inject(c,q,t){
 async function reaped() {
   const data = await postJSON("reap?id=" + gamenum);
 
-  if (!response.ok) {
+  if (!data.ok) {
     alert(data.error || "Error during reaping");
     return;
   } else {
@@ -148,7 +148,7 @@ function displayTime(ms){
 function getTimeFromUnix(ms){
   let time = ms - data.starttime;
   if (reaps && Object.keys(reaps).length > 0){
-    const [_, lastreap] = reaps[0];
+    const lastreap = reaps[0];
     time = ms - lastreap.timestamp;
   }
   return time;
