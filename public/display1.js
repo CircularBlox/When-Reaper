@@ -35,6 +35,9 @@ async function postJSON(path, body) {
 
 function makeLeaderboard() {
   if (data.starttime > Date.now()) return;
+  if (document.getElementById("lbtable")) {
+    document.getElementById("lbtable").remove()
+  }
 
   const parent = document.getElementById("game");
 
