@@ -116,7 +116,7 @@ function inject(c,q,t){
 }
 
 async function reaped() {
-  const data = await postJSON("/reap?id=" + gamenum);
+  const data = await postJSON("reap?id=" + gamenum);
 
   if (!response.ok) {
     alert(data.error || "Error during reaping");
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.addEventListener("click", async (e) => {
     if (e.target && e.target.id == "bomb-use") {
-      const response = await fetchJSON("/usebomb?id=" + gamenum)
+      const response = await fetchJSON("usebomb?id=" + gamenum)
   
       if(response.ok){
         const el = document.getElementById("bomb-count");
