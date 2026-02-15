@@ -18,8 +18,8 @@ import rateLimit from "express-rate-limit";
 import crypto from "crypto";
 import { start } from "repl";
 
-const algorithm = "aes-256-cbc";
-const secretKey = "790fca27d97163865522a306cd29a364b32f8a138e42b373992940fdbfd6bd08"
+const algorithm = process.env.ALGORITHM;
+const secretKey = process.env.SECRET_KEY;
 const ivLength = 16;
 
 let storedGames = {};
@@ -1193,10 +1193,10 @@ app.get("/getpolls", authenticateUser, async(req, res) => {
   });
 
   let running = [];
-  for(let i = 0;i < polls.length; i++) {
+  for(let i = 0; i < polls.length; i++) {
     let start = polls[i].pollstart.seconds * 1000
     let end = polls[i].pollend.seconds * 1000
-    if (start > Date.now() && end > Date.now()) {
+    if (start > Date.now() && end <= Date.now()) {
       //Poll running
       running.push(polls[i]);
     }

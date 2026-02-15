@@ -17,6 +17,10 @@ async function fetchJSON(path) {
       Authorization: `Bearer ${idToken}`,
     },
   });
+
+  if(response.status){
+    return {};
+  }
   return await res.json();
 }
 
@@ -30,6 +34,9 @@ async function postJSON(path, body) {
     },
     body: JSON.stringify(body),
   });
+  if(response.status){
+    return {};
+  }
   return await res.json();
 }
 
