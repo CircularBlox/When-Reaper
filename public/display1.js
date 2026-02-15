@@ -3,7 +3,7 @@ import { checkAuthAndRedirect } from "./authcheck.js";
 let data = null;
 let leaderboard = null;
 let reaps = null;
-let userlastreaps = null;
+let userlastreap = null;
 let user = null;
 let username = null;
 
@@ -148,7 +148,7 @@ function getTimeFromUnix(ms){
 }
 
 function getCooldown(){
-  return data.cooldown + (userlastreaps[username] || 0) - Date.now();
+  return data.cooldown + (userlastreap || 0) - Date.now();
 }
 
 function displayCooldown(){
@@ -196,7 +196,7 @@ function setupSocket() {
       reaps.unshift(msg.reap);
 
       if(msg.reap.user == username) {
-        userlastreaps = msg.reap.timestamp;
+        userlastreap = msg.reap.timestamp;
 
         displayCooldown(Date.now());
         mostrecentreapdisplay();
@@ -236,7 +236,7 @@ async function pageLoad() {
     (a, b) => b.timestamp - a.timestamp
   );
 
-  userlastreaps = lastReap || 0;
+  userlastreap = lastReap || 0;
 
   makeLeaderboard();
   mostrecentreapdisplay();
