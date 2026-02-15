@@ -115,6 +115,18 @@ function inject(c,q,t){
   document.getElementById(q).insertAdjacentHTML(t,c);
 }
 
+function updateBombCount(){
+  const el = document.getElementById("bomb-count");
+  let val = parseInt(el.textContent);
+
+  if (!isNaN(val) && val > 0) {
+    el.textContent = val - 1;
+    if (val - 1 <= 0) {
+      document.getElementById("bomb-container").remove();
+    }
+  }
+}
+
 async function reaped() {
   const msgData = await postJSON("reap?id=" + gamenum);
 
@@ -124,11 +136,7 @@ async function reaped() {
   }
 
   if (msgData.reap.h && msgData.reap.h != "") {
-    if (document.getElementById("bomb-container")) {
-      document.getElementById("bomb-container").remove();
-    }
-
-    inject(msgData.reap.h, "recentreaps", "afterend");
+    updateBombCount();
   }
   
   mostrecentreapdisplay();
@@ -262,20 +270,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.target && e.target.id == "bomb-use") {
       const response = await postJSON("usebomb?id=" + gamenum, {})
   
-      if(response.ok){
-        const el = document.getElementById("bomb-count");
-        let val = parseInt(el.textContent);
-  
-        if (!isNaN(val) && val > 0) {
-          el.textContent = val - 1;
-          if (val - 1 <= 0) {
-            document.getElementById("bomb-container").remove();
-          }
-        }
-  
-      } else {
+      if(!response.ok){
         const err = await response.json();
-        alert(err.message || "Failed to use bomb.");
+        console.log(err.message || "Failed to use bomb.");
+      } else {
+        updateBombCount();
       }
     }
   
