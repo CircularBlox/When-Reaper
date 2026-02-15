@@ -541,7 +541,8 @@ async function reap(gamenum, userId, isfreereap){
     const lastReapTimestamp =
       reapTimestamps.length > 0 ? Math.max(...reapTimestamps) : data.starttime;
 
-    let timeGained = now - lastReapTimestamp; //Raw Time
+    let rawTimeGained = now - lastReapTimestamp; //Raw Time
+    let timeGained = now - lastReapTimestamp;
 
     let text = "";
     let finaluser = username;
@@ -608,7 +609,7 @@ async function reap(gamenum, userId, isfreereap){
       }
     }
 
-    const timeGainedSec = Math.round((timeGained / 1000) * 1000) / 1000;
+    const timeGainedSec = Math.round((rawTimeGained / 1000) * 1000) / 1000;
     if (timeGainedSec < 10) {
       sniped = true
     }

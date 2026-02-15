@@ -123,12 +123,12 @@ async function reaped() {
     return;
   }
 
-  if (data.reap.h) {
+  if (msgData.reap.h) {
     if (document.getElementById("bomb-container")) {
       document.getElementById("bomb-container").remove();
     }
 
-    inject(data.reap.h, "recentreaps", "afterend")
+    inject(data.reap.h, "recentreaps", "afterend");
   }
   
   mostrecentreapdisplay();
