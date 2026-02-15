@@ -87,7 +87,7 @@ const PORT = process.env.PORT || 10000;
 function broadcast(obj) {
   const json = JSON.stringify(obj);
   wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
+    if (client.readyState == WebSocket.OPEN) {
       client.send(json);
     }
   });
@@ -149,7 +149,7 @@ async function addUser(email, user, id) {
   }
 }
 
-async function addUserWithPass(email, user,password,id) {
+async function addUserWithPass(email, user, password,id) {
   const existing = await firestore
     .collection("users")
     .where("username","==", user)
@@ -1009,7 +1009,7 @@ app.post("/sendchatmessage", authenticateUser, async (req, res) => {
 
 //User creation / check route
 app.post("/usercheck", authenticateUser, async (req, res) => {
-  const {username: name} = req.body;
+  const {username: name, email: email} = req.body;
   const id = req.user.uid;
 
   if(!isAlphanumeric(name)) {
@@ -1021,7 +1021,7 @@ app.post("/usercheck", authenticateUser, async (req, res) => {
     return res.status(400).json({allowed:"Contains banned term." });
   }
 
-  const result = await addUser(name, id);
+  const result = await addUser(email, name, id);
   if (!result.success) {
     return res.status(500).json({ allowed:"Failed to add user",error: result.message });
   }

@@ -70,26 +70,27 @@ document.addEventListener("DOMContentLoaded", async() => {
     }
   });
 
-  document.getElementById("senduser").addEventListener("click", async() => {
+  document.getElementById("senduser").addEventListener("click", async () => {
     const username = document.getElementById("usernamebox").value;
     const valid = isValid(username);
-
-    if (!valid) {
-      return;
-    }
-
+    if (!valid) return;
+  
     try {
-      const idToken = await auth.currentUser.getIdToken();
-      const result = await writeJSON("usercheck", {username: username}, idToken);
+      const user = auth.currentUser;
+      const idToken = await user.getIdToken();
+      const email = user.email;
+  
+      const result = await writeJSON("usercheck", {username, email}, idToken);
+  
       if (result.allowed == "Good!") {
         window.location.replace(link);
       } else {
         document.getElementById("error").innerHTML = result.message;
       }
-    } catch (error){
-      document.getElementById("error").innerHTML = error;
+    } catch (error) {
+      document.getElementById("error").innerHTML = error.message;
     }
-  });
+  });  
 
   document.getElementById("createaccount").addEventListener("click", async() => {
     const email = document.getElementById("email").value;

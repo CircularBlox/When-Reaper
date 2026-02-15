@@ -202,6 +202,7 @@ function setupSocket() {
 
     if (msg.type == "reap") {
       reaps.unshift(msg.reap);
+      leaderboard[msg.reap.user] += msg.reap.timegain;
 
       if(msg.reap.user == username) {
         userlastreap = msg.reap.timestamp;
