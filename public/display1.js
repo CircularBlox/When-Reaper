@@ -270,9 +270,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.target && e.target.id == "bomb-use") {
       const response = await postJSON("usebomb?id=" + gamenum, {})
   
-      if(!response.ok){
-        const err = await response.json();
-        console.log(err.message || "Failed to use bomb.");
+      if(response.status){
+        console.log(response.message || "Failed to use bomb.");
       } else {
         updateBombCount();
       }
