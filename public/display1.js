@@ -238,7 +238,7 @@ async function pageLoad() {
   makeLeaderboard();
   mostrecentreapdisplay();
   
-  const bd = await fetchJSON("gb", gamenum, user);
+  const bd = await fetchJSON("gb?id=" + gamenum);
   if (bd) {
     inject(bd,"recentreaps","afterend");
   }
