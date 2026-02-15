@@ -37,7 +37,6 @@ function makeLeaderboard() {
   if (data.starttime > Date.now()) return;
 
   const parent = document.getElementById("game");
-  parent.innerHTML = "";
 
   const table = document.createElement("table");
   table.id = "lbtable";
@@ -134,7 +133,7 @@ async function reaped() {
   }
 
   if (data.reap.h && !document.getElementById("bomb-container")) {
-    inject(data.reap.h,"recentreaps", "afterend")
+    inject(data.reap.h, "recentreaps", "afterend")
   }
 
   reaps.unshift(response.reap);
