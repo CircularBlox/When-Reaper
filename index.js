@@ -440,13 +440,13 @@ async function freeReapBonus(user, gamenum, increasecount)
   const rand = Math.random() * 100;
 
   if (rand < bonus) {
-    datapass.set(0);
+    reapspass.set(0);
     let content = await addFreeReap(user, gamenum);
     return [true, content];
   } 
   else if(increasecount)
   {
-    datapass.set(reapspass.val() + 1);
+    reapspass.set(reapspass.val() + 1);
     return [false];
   }
 
