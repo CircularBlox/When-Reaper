@@ -260,7 +260,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.addEventListener("click", async (e) => {
     if (e.target && e.target.id == "bomb-use") {
-      const response = await fetchJSON("usebomb?id=" + gamenum)
+      const response = await postJSON("usebomb?id=" + gamenum, {})
   
       if(response.ok){
         const el = document.getElementById("bomb-count");
