@@ -574,7 +574,7 @@ async function reap(gamenum, userId, isfreereap){
       const rawbonuses = await getBonuses();
       const rawdividers = await getDivisors();
       const bonuses = Object.entries(rawbonuses).sort((a, b) => b[1] - a[1]);
-      const divisors = Object.entries(rawdividers);
+      const divisors = Object.entries(rawdividers).sort((a, b) => b[1] - a[1]);
 
       //Multiplier
       let counter = 2;
