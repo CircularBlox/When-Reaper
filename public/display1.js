@@ -287,7 +287,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   setInterval(async function() {
       const now = Date.now();
       displayTime(now);
-
+      console.log(getCooldown())
+      console.log(data.cooldown)
+      console.log(Date.now() - userlastreaps[username])
       if (getCooldown() > 0) {
         document.getElementById("reapstuff").style.display = "none";
         document.getElementById("cooldown").style.display = "block";
