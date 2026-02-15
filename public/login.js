@@ -14,7 +14,7 @@ async function fetchJSON(path, token) {
   return await res.json();
 }
 
-async function writeJSON(path,data,token){
+async function writeJSON(path, data, token){
   const response = await fetch(link + path, {
     method: "POST",
     headers: {
@@ -55,7 +55,7 @@ document.addEventListener("DOMContentLoaded", async() => {
       if(idToken == "" || !idToken) {
         document.getElementById("error").innerHTML = "Please reload the page and try again, contact @CircularBlox on AoPS or Discord if you face further issues."
       } else {
-        const users = await fetchJSON("users/", idToken);
+        const users = await fetchJSON("users/" + user.uid, idToken);
 
         if (!users) {
           document.getElementById("register").style.display = "block";
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", async() => {
 
     try {
       const idToken = await auth.currentUser.getIdToken();
-      const result = await writeJSON("usercheck", username, idToken);
+      const result = await writeJSON("usercheck", {username: username}, idToken);
       if (result.allowed == "Good!") {
         window.location.replace(link);
       } else {
@@ -122,7 +122,7 @@ document.addEventListener("DOMContentLoaded", async() => {
       const user = result.user;
 
       const idToken = await user.getIdToken();
-      const response = await writeJSON("registeruser", {email,username,password}, idToken);
+      const response = await writeJSON("registeruser", {email, username, password}, idToken);
   
       if(response.allowed == "Good!"){
         window.location.replace(link);
