@@ -649,7 +649,7 @@ async function reap(gamenum, userId, isfreereap){
       timestamp: now,
       timegain: timeGainedSec,
       bonustext: text, //Bonus text, can include being bombed
-      bv: bbonus[0], //Bomb bonus gotten?
+      bombed: bomb, //Bombed?
       h: bbonus[1] || "" //Sent html
     };
 

@@ -202,7 +202,16 @@ function setupSocket() {
 
     if (msg.type == "reap") {
       reaps.unshift(msg.reap);
-      leaderboard[msg.reap.user] += msg.reap.timegain;
+      let reapsubject = "";
+
+      if(msg.reap.bombed == "") {
+        reapsubject = msg.reap.user;
+      } else {
+        reapsubject = msg.reap.bombed;
+      }
+
+      leaderboard[reapsubject].time += msg.reap.timegain;
+      leaderboard[reapsubject].reapcount += 1;
 
       if(msg.reap.user == username) {
         userlastreap = msg.reap.timestamp;
