@@ -690,8 +690,7 @@ async function reap(gamenum, userId, isfreereap){
       success: true,
       message: "Reap successful",
       reap: reapEntry2,
-      cooldown: data.cooldown,
-      leaderboard,
+      cooldown: data.cooldown
     };
 
   } catch (err){
