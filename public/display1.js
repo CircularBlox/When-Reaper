@@ -119,25 +119,18 @@ async function reaped() {
   const msgData = await postJSON("reap?id=" + gamenum);
 
   if (!msgData.ok) {
-    alert(msgData.error || "Error during reaping");
+    console.log(msgData.error || "Error during reaping");
     return;
-  } else {
-    const index = Object.keys(reaps).length + 1;
-
-    reaps[index] = msgData.reap;
-    const user = msgData.reap.user;
-    userlastreaps[user] = msgData.reap.timestamp;
-
-    displayCooldown(Date.now());
-    mostrecentreapdisplay();
   }
 
-  if (data.reap.h && !document.getElementById("bomb-container")) {
+  if (data.reap.h) {
+    if (document.getElementById("bomb-container")) {
+      document.getElementById("bomb-container").remove();
+    }
+
     inject(data.reap.h, "recentreaps", "afterend")
   }
-
-  reaps.unshift(response.reap);
-  userlastreaps = response.reap.timestamp;
+  
   mostrecentreapdisplay();
 }
 
@@ -201,6 +194,14 @@ function setupSocket() {
 
     if (msg.type == "reap") {
       reaps.unshift(msg.reap);
+
+      if(msg.reap.user == username) {
+        userlastreaps = msg.reap.timestamp;
+
+        displayCooldown(Date.now());
+        mostrecentreapdisplay();
+      }
+
       mostrecentreapdisplay();
       makeLeaderboard();
     }
@@ -287,9 +288,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setInterval(async function() {
       const now = Date.now();
       displayTime(now);
-      console.log(getCooldown())
-      console.log(data.cooldown)
-      console.log(Date.now() - userlastreaps[username])
       if (getCooldown() > 0) {
         document.getElementById("reapstuff").style.display = "none";
         document.getElementById("cooldown").style.display = "block";
