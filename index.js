@@ -20,7 +20,7 @@ import { start } from "repl";
 
 const algorithm = process.env.ALGORITHM;
 const secretKey = process.env.SECRET_KEY;
-const ivLength = 16;
+const ivLength = process.env.IVLENGTH;
 
 let storedGames = {};
 
@@ -293,7 +293,16 @@ async function saveLeaderboard(gamenum, lb) {
 
 async function loadData(gamenum) {
   const snapshot = await db.ref(`game${gamenum}/gamedata`).once("value");
-  let values = snapshot.val()
+
+  if (!snapshot.exists()) {
+    return null;
+  }
+
+  const values = snapshot.val();
+
+  if (!values) {
+    return null;
+  }
 
   if (!values.gamerunning) {
     return {
@@ -304,7 +313,7 @@ async function loadData(gamenum) {
     };
   }
 
-  return snapshot.exists() ? snapshot.val() : null;
+  return values;
 }
 
 async function saveData(gamenum, data) { //Only for a gamedata
@@ -1192,15 +1201,22 @@ app.get("/getpolls", authenticateUser, async(req, res) => {
     };
   });
 
-  let running = [];
-  for(let i = 0; i < polls.length; i++) {
-    let start = polls[i].pollstart.seconds * 1000
-    let end = polls[i].pollend.seconds * 1000
-    if (start > Date.now() && end <= Date.now()) {
-      //Poll running
-      running.push(polls[i]);
+  let running = {};
+
+  polls.forEach(poll => {
+    const start = poll.pollstart.seconds * 1000;
+    const end = poll.pollend.seconds * 1000;
+  
+    if (start <= Date.now() && end >= Date.now()) {
+      let id = poll.id;
+      
+      if (id.includes("poll")) {
+        id = id.substring(4);
+      }
+
+      running[id] = poll;
     }
-  }
+  });  
 
   return res.json(running);
 });
