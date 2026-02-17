@@ -1221,6 +1221,15 @@ app.get("/getpolls", authenticateUser, async(req, res) => {
   return res.json(running);
 });
 
+
+app.get("/announcements", async (req, res) => {
+  const announcementDoc = await firestore.collection("settings").doc("announcements").get();
+  const data = announcementDoc.data();
+
+  if (!data) return res.status(404).send("No announcement or not found.");
+  return {text: data.text, timestamp: data.timestamp};
+});
+
 app.get("/favicon.ico", (req, res, next) => {
   next();
 });

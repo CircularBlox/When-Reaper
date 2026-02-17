@@ -1,9 +1,36 @@
+const link = "https://reaperclone.onrender.com/";
+
+async function fetchAnnouncements() {
+  const res = await fetch(link + "announcements", {
+    headers: {}
+  });
+
+  if(!res.ok){
+    return {};
+  }
+
+  return await res.json();
+}
+
 document.addEventListener("DOMContentLoaded", async() => {
-    let res = `
+    let announcement = fetchAnnouncements();
+    let res = null;
+    if (announcement.text) {
+        let time = announcement.timestamp;
+        const date = time.toDate();
+        let finalDate = date.toLocaleDateString("en-US");
+          
+        res = `
     <div id="announcements">
-        <h2>Announcements (2/12/2026) </h2>
-        <p><b>We are back! A revamp is now coming to the game.</b></p>
+        <h2>Announcements (${finalDate}) </h2>
+        <p><b>${announcement.text}</b></p>
     </div>
      `
+    } else {
+        res = `<div id="announcements">
+        <h2>No Announcements!</h2>
+    </div>`
+    }
+    
     document.getElementById("information").insertAdjacentHTML("afterend", res);
 });
