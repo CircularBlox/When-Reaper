@@ -13,11 +13,11 @@ async function fetchAnnouncements() {
 }
 
 document.addEventListener("DOMContentLoaded", async() => {
-    let announcement = fetchAnnouncements();
+    let announcement = await fetchAnnouncements();
     let res = null;
     if (announcement.text) {
         let time = announcement.timestamp;
-        const date = time.toDate();
+        const date = new Date(announcement.timestamp._seconds * 1000);
         let finalDate = date.toLocaleDateString("en-US");
           
         res = `
