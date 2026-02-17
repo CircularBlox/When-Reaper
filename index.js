@@ -1221,14 +1221,27 @@ app.get("/getpolls", authenticateUser, async(req, res) => {
   return res.json(running);
 });
 
-
 app.get("/announcements", async (req, res) => {
-  const announcementDoc = await firestore.collection("settings").doc("announcements").get();
-  const data = announcementDoc.data();
+  try {
+    const announcementDoc = await firestore.collection("settings").doc("announcement").get();
 
-  if (!data) return res.status(404).send("No announcement or not found.");
-  return {text: data.text, timestamp: data.timestamp};
+    if (!announcementDoc.exists) {
+      return res.status(404).json({ error: "No announcement found." });
+    }
+
+    const data = announcementDoc.data();
+
+    return res.json({
+      text: data.text,
+      timestamp: data.timestamp
+    });
+
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: "Server error." });
+  }
 });
+
 
 app.get("/favicon.ico", (req, res, next) => {
   next();
