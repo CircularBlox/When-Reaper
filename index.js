@@ -436,26 +436,26 @@ async function addFreeReap(user, gamenum) {
   return await sendBonusHTML("freereaps", gamenum, user)
 }
 
-async function freeReapBonus(user, gamenum, increasecount)
-{
-  //Activated when a bonus or divider is activated
-  let reapsnap = await db.ref(`game${gamenum}/special/freereaps/bonuspassed`).once("value");
-  let ratesnap = await db.ref(`game${gamenum}/special/freereaps/rate`).once("value");
+async function freeReapBonus(user, gamenum, increasecount) {
+  const bonusRef = db.ref(`game${gamenum}/special/freereaps/bonuspassed`);
+  const rateRef = db.ref(`game${gamenum}/special/freereaps/rate`);
 
-  let reapspass = reapsnap.val();
-  let rate = ratesnap.val();
+  const reapsnap = await bonusRef.once("value");
+  const ratesnap = await rateRef.once("value");
+
+  let reapspass = reapsnap.val() ?? 0;
+  let rate = ratesnap.val() ?? 0;
 
   let bonus = rate + (rate * (Math.log(rate * (reapspass + 1))));
   const rand = Math.random() * 100;
 
   if (rand < bonus) {
-    reapsnap.set(0);
+    await bonusRef.set(0);
     let content = await addFreeReap(user, gamenum);
     return [true, content];
   } 
-  else if(increasecount)
-  {
-    reapsnap.set(reapspass + 1);
+  else if (increasecount) {
+    await bonusRef.set(reapspass + 1);
     return [false];
   }
 
