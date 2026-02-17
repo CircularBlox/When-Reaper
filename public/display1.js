@@ -18,7 +18,7 @@ async function fetchJSON(path) {
     },
   });
 
-  if(response.status){
+  if(res.status){
     return {};
   }
   return await res.json();
@@ -34,7 +34,7 @@ async function postJSON(path, body) {
     },
     body: JSON.stringify(body),
   });
-  if(response.status){
+  if(res.status){
     return {};
   }
   return await res.json();
