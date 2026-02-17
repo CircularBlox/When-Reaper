@@ -18,7 +18,7 @@ async function fetchJSON(path) {
     },
   });
 
-  if(res.status){
+  if(res.ok){
     return {};
   }
   return await res.json();
@@ -34,7 +34,7 @@ async function postJSON(path, body) {
     },
     body: JSON.stringify(body),
   });
-  if(res.status){
+  if(res.ok){
     return {};
   }
   return await res.json();
@@ -290,7 +290,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (e.target && e.target.id == "bomb-use") {
       const response = await postJSON("usebomb?id=" + gamenum, {})
   
-      if(response.status){
+      if(response.ok){
         console.log(response.message || "Failed to use bomb.");
       } else {
         updateBombCount();
