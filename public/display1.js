@@ -220,6 +220,10 @@ function setupSocket() {
         reapsubject = msg.reap.bombed;
       }
 
+      if (!leaderboard[reapsubject]) {
+        leaderboard[reapsubject] = {time: 0, reapcount: 0}
+      }
+
       leaderboard[reapsubject].time += msg.reap.timegain;
       leaderboard[reapsubject].reapcount += 1;
 
